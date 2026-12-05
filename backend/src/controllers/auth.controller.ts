@@ -1,7 +1,8 @@
 
 import { RequestHandler } from "express";
 
-import { loginUser } from "../services/auth.service.js";
+import { loginUser, registerCustomer } from "../services/auth.service.js";
+import type { RegisterInput } from "../validators/auth.validator.js";
 import { prisma } from "../config/prisma.js";
 import { env } from "../config/env.js";
 import {
@@ -19,6 +20,23 @@ interface LoginInput {
     identifier: string;
     password: string;
 }
+
+export const register: RequestHandler = async (_req, res) => {
+    const input = res.locals.validatedBody as RegisterInput;
+
+    const { token, user } = await registerCustomer(input);
+
+    res.cookie(env.AUTH_COOKIE_NAME, token, {
+        ...authCookieOptions,
+        maxAge: authCookieMaxAge,
+    });
+
+    res.status(201).json({
+        success: true,
+        message: "Registration successful.",
+        data: { user },
+    });
+};
 
 export const login: RequestHandler = async (_req, res) => {
     const { identifier, password } =

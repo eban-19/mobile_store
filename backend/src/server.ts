@@ -11,11 +11,13 @@ import productRoutes from "./routes/products.routes.js";
 import catalogRoutes from "./routes/catalog.routes.js";
 import cookieParser from "cookie-parser";
 import authRoutes from "./routes/auth.routes.js";
+import accountRoutes from "./routes/account.routes.js";
 import adminProductRoutes from "./routes/admin-product.routes.js";
 import adminAttributeRoutes from "./routes/admin-attributes.routes.js";
 import adminCatalogRoutes from "./routes/admin-catalog.routes.js";
 import adminLocationRoutes from "./routes/admin-locations.routes.js";
 import adminInventoryRoutes from "./routes/admin-inventory.routes.js";
+import adminCustomerRoutes from "./routes/admin-customers.routes.js";
 
 const app = express();
 
@@ -49,10 +51,12 @@ app.use("/api/products", productRoutes);
 app.use("/api", catalogRoutes);
 
 app.use("/api/auth", authRoutes);
+app.use("/api/account", accountRoutes);
 app.use("/api/admin/products", adminProductRoutes);
 app.use("/api/admin/attributes", adminAttributeRoutes);
 app.use("/api/admin/locations", adminLocationRoutes);
 app.use("/api/admin/inventory", adminInventoryRoutes);
+app.use("/api/admin/customers", adminCustomerRoutes);
 app.use("/api/admin", adminCatalogRoutes);
 app.use(notFoundMiddleware);
 
