@@ -1,0 +1,67 @@
+
+import express from "express";
+import cors from "cors";
+import helmet from "helmet";
+
+import healthRoutes from "./routes/health.routes.js";
+import errorMiddleware from "./middleware/error.middleware.js";
+import notFoundMiddleware from "./middleware/not-found.middleware.js";
+import { env } from "./config/env.js";
+import productRoutes from "./routes/products.routes.js";
+import catalogRoutes from "./routes/catalog.routes.js";
+import cookieParser from "cookie-parser";
+import authRoutes from "./routes/auth.routes.js";
+import adminProductRoutes from "./routes/admin-product.routes.js";
+import adminAttributeRoutes from "./routes/admin-attributes.routes.js";
+import adminCatalogRoutes from "./routes/admin-catalog.routes.js";
+import adminLocationRoutes from "./routes/admin-locations.routes.js";
+import adminInventoryRoutes from "./routes/admin-inventory.routes.js";
+
+const app = express();
+
+// Security middleware
+app.use(helmet());
+
+// CORS configuration
+app.use(
+    cors({
+        origin: env.FRONTEND_URL,
+        credentials: true,
+    })
+);
+
+// Parse JSON requests
+app.use(express.json());
+app.use(cookieParser());
+
+// API routes
+app.use("/api/health", healthRoutes);
+
+app.get("/api/health", (_req, res) => {
+    res.status(200).json({
+        success: true,
+        message: "Mobile Store API is running!",
+        timestamp: new Date().toISOString(),
+    });
+});
+
+app.use("/api/products", productRoutes);
+app.use("/api", catalogRoutes);
+
+app.use("/api/auth", authRoutes);
+app.use("/api/admin/products", adminProductRoutes);
+app.use("/api/admin/attributes", adminAttributeRoutes);
+app.use("/api/admin/locations", adminLocationRoutes);
+app.use("/api/admin/inventory", adminInventoryRoutes);
+app.use("/api/admin", adminCatalogRoutes);
+app.use(notFoundMiddleware);
+
+// Centralized error handling
+app.use(errorMiddleware);
+
+// Start server
+app.listen(env.PORT, () => {
+    console.log(
+        `Mobile Store API running in ${env.NODE_ENV} mode on http://localhost:${env.PORT}`
+    );
+});
