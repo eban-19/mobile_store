@@ -71,6 +71,58 @@ export const authenticate: RequestHandler = async (
     next();
 };
 
+export const optionalAuthenticate: RequestHandler = async (
+    req,
+    res,
+    next
+) => {
+    const token = req.cookies?.[env.AUTH_COOKIE_NAME];
+
+    if (!token || typeof token !== "string") {
+        return next();
+    }
+
+    try {
+        const userIdString = await verifyToken(token);
+
+        if (!/^\d+$/.test(userIdString)) {
+            return next();
+        }
+
+        const user = await prisma.user.findUnique({
+            where: {
+                userId: BigInt(userIdString),
+            },
+            select: {
+                userId: true,
+                status: true,
+                roles: {
+                    select: {
+                        role: {
+                            select: {
+                                name: true,
+                            },
+                        },
+                    },
+                },
+            },
+        });
+
+        if (!user || user.status !== "ACTIVE") {
+            return next();
+        }
+
+        res.locals.authUser = {
+            userId: user.userId,
+            roles: user.roles.map((userRole) => userRole.role.name),
+        } satisfies AuthContext;
+    } catch {
+        // Ignore invalid or expired tokens for guest-accessible routes.
+    }
+
+    next();
+};
+
 export const authorizeRoles = (
     ...allowedRoles: string[]
 ): RequestHandler => {

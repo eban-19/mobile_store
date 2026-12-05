@@ -12,6 +12,7 @@ import catalogRoutes from "./routes/catalog.routes.js";
 import cookieParser from "cookie-parser";
 import authRoutes from "./routes/auth.routes.js";
 import accountRoutes from "./routes/account.routes.js";
+import cartRoutes from "./routes/cart.routes.js";
 import adminProductRoutes from "./routes/admin-product.routes.js";
 import adminAttributeRoutes from "./routes/admin-attributes.routes.js";
 import adminCatalogRoutes from "./routes/admin-catalog.routes.js";
@@ -52,6 +53,7 @@ app.use("/api", catalogRoutes);
 
 app.use("/api/auth", authRoutes);
 app.use("/api/account", accountRoutes);
+app.use("/api/cart", cartRoutes);
 app.use("/api/admin/products", adminProductRoutes);
 app.use("/api/admin/attributes", adminAttributeRoutes);
 app.use("/api/admin/locations", adminLocationRoutes);

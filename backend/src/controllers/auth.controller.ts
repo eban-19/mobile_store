@@ -2,12 +2,15 @@
 import { RequestHandler } from "express";
 
 import { loginUser, registerCustomer } from "../services/auth.service.js";
+import { mergeGuestCartForUser } from "../services/cart.service.js";
 import type { RegisterInput } from "../validators/auth.validator.js";
 import { prisma } from "../config/prisma.js";
 import { env } from "../config/env.js";
 import {
     authCookieOptions,
     authCookieMaxAge,
+    CART_SESSION_COOKIE_NAME,
+    cartCookieOptions,
 } from "../config/auth.js";
 import AppError from "../utils/app-error.js";
 
@@ -21,10 +24,16 @@ interface LoginInput {
     password: string;
 }
 
-export const register: RequestHandler = async (_req, res) => {
+export const register: RequestHandler = async (req, res) => {
     const input = res.locals.validatedBody as RegisterInput;
 
     const { token, user } = await registerCustomer(input);
+
+    const guestCartToken = req.cookies?.[CART_SESSION_COOKIE_NAME];
+    if (typeof guestCartToken === "string" && guestCartToken.length > 0) {
+        await mergeGuestCartForUser(BigInt(user.userId), guestCartToken);
+        res.clearCookie(CART_SESSION_COOKIE_NAME, cartCookieOptions);
+    }
 
     res.cookie(env.AUTH_COOKIE_NAME, token, {
         ...authCookieOptions,
@@ -38,7 +47,7 @@ export const register: RequestHandler = async (_req, res) => {
     });
 };
 
-export const login: RequestHandler = async (_req, res) => {
+export const login: RequestHandler = async (req, res) => {
     const { identifier, password } =
         res.locals.validatedData as LoginInput;
 
@@ -46,6 +55,12 @@ export const login: RequestHandler = async (_req, res) => {
         identifier,
         password,
     });
+
+    const guestCartToken = req.cookies?.[CART_SESSION_COOKIE_NAME];
+    if (typeof guestCartToken === "string" && guestCartToken.length > 0) {
+        await mergeGuestCartForUser(BigInt(user.userId), guestCartToken);
+        res.clearCookie(CART_SESSION_COOKIE_NAME, cartCookieOptions);
+    }
 
     res.cookie(env.AUTH_COOKIE_NAME, token, {
         ...authCookieOptions,
