@@ -40,6 +40,18 @@ const envSchema = z.object({
     CLOUDINARY_CLOUD_NAME: z.string().min(1),
     CLOUDINARY_API_KEY: z.string().min(1),
     CLOUDINARY_API_SECRET: z.string().min(1),
+
+    // Chapa payment configuration (optional until Chapa checkout is used)
+    CHAPA_SECRET_KEY: z.string().min(1).optional(),
+    CHAPA_WEBHOOK_SECRET: z.string().min(1).optional(),
+    CHAPA_BASE_URL: z
+        .string()
+        .url()
+        .default("https://api.chapa.co/v1"),
+    BACKEND_URL: z
+        .string()
+        .url()
+        .default("http://localhost:5000"),
 });
 
 const parsedEnv = envSchema.safeParse(process.env);
