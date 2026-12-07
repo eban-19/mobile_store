@@ -1,13 +1,18 @@
 import type {
   Address,
   AdminAttribute,
+  AdminCustomer,
+  AdminCustomerDetail,
   AdminInventoryItem,
+  AdminReviewCounts,
+  AdminReviewItem,
   ApiResponse,
   Brand,
   Cart,
   Category,
   CategoryAttributeConfig,
   CheckoutResponse,
+  CustomerAccountStatus,
   InventoryMovement,
   Order,
   PaginationMeta,
@@ -15,12 +20,17 @@ import type {
   ProductImage,
   ProductListItem,
   ProductModel3D,
+  ProductReview,
+  ProductReviewSummary,
   ProductSpecification,
   ProductVariantDetail,
+  ReviewEligibility,
+  ReviewStatus,
   SerializedDevice,
   StoreLocation,
   StorefrontSettings,
   UserSummary,
+  Wishlist,
 } from "./types";
 
 const API_BASE_URL =
@@ -119,6 +129,39 @@ export const storefrontApi = {
   get: () => apiRequest<StorefrontSettings>("/api/storefront"),
 };
 
+export const reviewsApi = {
+  listForProduct: (
+    productId: string,
+    params: { page?: number; limit?: number } = {}
+  ) =>
+    apiRequest<{
+      reviews: ProductReview[];
+      summary: ProductReviewSummary;
+    }>(`/api/reviews/products/${productId}${buildQuery(params)}`) as Promise<
+      ApiResponse<{
+        reviews: ProductReview[];
+        summary: ProductReviewSummary;
+      }> & { pagination: PaginationMeta }
+    >,
+  getEligibility: (productId: string) =>
+    apiRequest<ReviewEligibility>(
+      `/api/reviews/products/${productId}/eligibility`
+    ),
+  create: (
+    productId: string,
+    body: {
+      orderItemId: string;
+      rating: number;
+      title?: string | null;
+      comment?: string | null;
+    }
+  ) =>
+    apiRequest<ProductReview>(`/api/reviews/products/${productId}`, {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+};
+
 export const productsApi = {
   list: (params: {
     page?: number;
@@ -156,6 +199,25 @@ export const cartApi = {
     apiRequest<Cart>("/api/cart", {
       method: "DELETE",
     }),
+};
+
+export const wishlistApi = {
+  get: () => apiRequest<Wishlist>("/api/wishlist"),
+  addItem: (productId: string) =>
+    apiRequest<Wishlist>(`/api/wishlist/items/${productId}`, {
+      method: "POST",
+    }),
+  removeItem: (productId: string) =>
+    apiRequest<Wishlist>(`/api/wishlist/items/${productId}`, {
+      method: "DELETE",
+    }),
+  toggleItem: (productId: string) =>
+    apiRequest<{ saved: boolean; wishlist: Wishlist }>(
+      `/api/wishlist/items/${productId}/toggle`,
+      {
+        method: "POST",
+      }
+    ),
 };
 
 export const accountApi = {
@@ -658,7 +720,16 @@ export const adminApi = {
     status?: string;
     search?: string;
   } = {}) =>
-    apiRequest<UserSummary[]>(`/api/admin/customers${buildQuery(params)}`),
+    apiRequest<AdminCustomer[]>(`/api/admin/customers${buildQuery(params)}`) as Promise<
+      ApiResponse<AdminCustomer[]> & { pagination: PaginationMeta }
+    >,
+  getCustomer: (customerId: string) =>
+    apiRequest<AdminCustomerDetail>(`/api/admin/customers/${customerId}`),
+  updateCustomerStatus: (customerId: string, status: CustomerAccountStatus) =>
+    apiRequest<AdminCustomer>(`/api/admin/customers/${customerId}/status`, {
+      method: "PATCH",
+      body: JSON.stringify({ status }),
+    }),
 
   // Storefront Appearance
   getStorefront: () => apiRequest<StorefrontSettings>("/api/admin/storefront"),
@@ -695,6 +766,35 @@ export const adminApi = {
     }),
   deleteStorefrontHeroModel: () =>
     apiRequest<StorefrontSettings>("/api/admin/storefront/hero-model", {
+      method: "DELETE",
+    }),
+
+  // Reviews Moderation
+  listReviews: (params: {
+    page?: number;
+    limit?: number;
+    status?: ReviewStatus | "";
+    search?: string;
+  } = {}) =>
+    apiRequest<{
+      reviews: AdminReviewItem[];
+      counts: AdminReviewCounts;
+    }>(`/api/admin/reviews${buildQuery(params)}`) as Promise<
+      ApiResponse<{
+        reviews: AdminReviewItem[];
+        counts: AdminReviewCounts;
+      }> & { pagination: PaginationMeta }
+    >,
+  moderateReview: (reviewId: string, status: "APPROVED" | "REJECTED") =>
+    apiRequest<{ reviewId: string; status: ReviewStatus; updatedAt: string }>(
+      `/api/admin/reviews/${reviewId}/moderate`,
+      {
+        method: "PATCH",
+        body: JSON.stringify({ status }),
+      }
+    ),
+  deleteReview: (reviewId: string) =>
+    apiRequest<{ reviewId: string }>(`/api/admin/reviews/${reviewId}`, {
       method: "DELETE",
     }),
 };

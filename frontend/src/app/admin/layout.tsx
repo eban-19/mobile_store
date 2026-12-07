@@ -8,11 +8,13 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
+  MessageSquare,
   Package,
   ShoppingCart,
   Sparkles,
   Store,
   Tags,
+  Users,
   X,
 } from "lucide-react";
 import { useAuth } from "@/components/providers/auth-provider";
@@ -25,6 +27,8 @@ const NAV_ITEMS = [
   { href: "/admin/catalog", label: "Catalog & Attributes", icon: Tags },
   { href: "/admin/inventory", label: "Inventory & Branches", icon: Boxes },
   { href: "/admin/orders", label: "Orders", icon: ShoppingCart },
+  { href: "/admin/customers", label: "Customers", icon: Users },
+  { href: "/admin/reviews", label: "Reviews", icon: MessageSquare },
   { href: "/admin/storefront", label: "Storefront Hero", icon: Sparkles },
 ];
 
@@ -68,99 +72,154 @@ function AdminLayoutInner({
     );
   }
 
-  return (
-    <div className="min-h-screen w-full overflow-x-hidden flex flex-col lg:flex-row bg-slate-50 text-slate-900">
-      {/* Mobile Header */}
-      <header className="sticky top-0 z-40 flex h-14 items-center justify-between border-b border-slate-200 bg-white px-4 lg:hidden">
-        <span className="font-bold text-slate-950">Admin Dashboard</span>
-        <button
-          type="button"
-          onClick={() => setMobileMenuOpen((v) => !v)}
-          className="rounded-lg p-2 text-slate-600 hover:bg-slate-100"
-          aria-label="Toggle admin navigation"
-        >
-          {mobileMenuOpen ? (
-            <X className="h-5 w-5" />
-          ) : (
-            <Menu className="h-5 w-5" />
-          )}
-        </button>
-      </header>
+  const activeItem =
+    NAV_ITEMS.find((item) =>
+      item.href === "/admin"
+        ? pathname === "/admin"
+        : pathname.startsWith(item.href)
+    ) ?? NAV_ITEMS[0];
 
+  return (
+    <div className="min-h-screen lg:h-screen w-full overflow-x-clip lg:overflow-hidden flex bg-slate-50/80 text-slate-900">
       {/* Mobile Backdrop */}
       {mobileMenuOpen && (
         <div
-          className="fixed inset-0 z-20 bg-slate-950/40 backdrop-blur-[1px] lg:hidden"
+          className="fixed inset-0 z-30 bg-slate-950/40 backdrop-blur-[2px] lg:hidden"
           onClick={() => setMobileMenuOpen(false)}
           aria-hidden="true"
         />
       )}
 
-      {/* Sidebar */}
+      {/* Sticky Sidebar */}
       <aside
         className={cn(
-          "fixed inset-y-0 left-0 z-30 w-64 shrink-0 border-r border-slate-200 bg-white p-4 flex flex-col justify-between transition-transform lg:static lg:translate-x-0",
-          mobileMenuOpen ? "translate-x-0 pt-16 lg:pt-4" : "-translate-x-full"
+          "fixed inset-y-0 left-0 z-40 w-64 shrink-0 border-r border-slate-200/80 bg-white flex flex-col justify-between transition-transform duration-200 lg:sticky lg:top-0 lg:h-screen lg:translate-x-0",
+          mobileMenuOpen ? "translate-x-0" : "-translate-x-full"
         )}
       >
-        <div className="space-y-6">
-          <div className="hidden lg:block px-2">
-            <p className="text-xs font-semibold uppercase tracking-wider text-blue-600">
-              Yanol Mobile
-            </p>
-            <h2 className="text-lg font-bold text-slate-950">Admin Console</h2>
+        <div className="p-4 space-y-6 overflow-y-auto">
+          <div className="flex items-center justify-between px-2 pt-1">
+            <Link href="/admin" className="flex items-center gap-2.5">
+              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-slate-950 text-white shadow-xs">
+                <Store className="h-4 w-4" />
+              </span>
+              <div>
+                <p className="text-sm font-bold tracking-tight text-slate-950 leading-none">
+                  Yanol Admin
+                </p>
+                <p className="text-[11px] text-slate-400 mt-0.5">
+                  Store Management
+                </p>
+              </div>
+            </Link>
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen(false)}
+              className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 lg:hidden"
+              aria-label="Close navigation"
+            >
+              <X className="h-4 w-4" />
+            </button>
           </div>
 
-          <nav className="space-y-1">
-            {NAV_ITEMS.map((item) => {
-              const Icon = item.icon;
-              const active =
-                item.href === "/admin"
-                  ? pathname === "/admin"
-                  : pathname.startsWith(item.href);
+          <div className="space-y-1">
+            <p className="px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+              Menu
+            </p>
+            <nav className="space-y-1">
+              {NAV_ITEMS.map((item) => {
+                const Icon = item.icon;
+                const active =
+                  item.href === "/admin"
+                    ? pathname === "/admin"
+                    : pathname.startsWith(item.href);
 
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  onClick={() => setMobileMenuOpen(false)}
-                  className={cn(
-                    "flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors",
-                    active
-                      ? "bg-blue-50 text-blue-700 font-semibold"
-                      : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
-                  )}
-                >
-                  <Icon className="h-4 w-4" />
-                  {item.label}
-                </Link>
-              );
-            })}
-          </nav>
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    onClick={() => setMobileMenuOpen(false)}
+                    className={cn(
+                      "flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium transition-all",
+                      active
+                        ? "bg-slate-950 text-white shadow-xs"
+                        : "text-slate-600 hover:bg-slate-100 hover:text-slate-950"
+                    )}
+                  >
+                    <Icon
+                      className={cn(
+                        "h-4 w-4 shrink-0",
+                        active ? "text-blue-400" : "text-slate-400"
+                      )}
+                    />
+                    <span className="truncate">{item.label}</span>
+                  </Link>
+                );
+              })}
+            </nav>
+          </div>
         </div>
 
-        <div className="space-y-2 border-t border-slate-100 pt-4">
-          <Link
-            href="/"
-            className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100"
-          >
-            <Store className="h-4 w-4" />
-            View Storefront
-          </Link>
-          <button
-            type="button"
-            onClick={() => void logout()}
-            className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-rose-600 hover:bg-rose-50 cursor-pointer"
-          >
-            <LogOut className="h-4 w-4" />
-            Log out
-          </button>
+        <div className="p-4 border-t border-slate-100 space-y-3 bg-slate-50/50">
+          <div className="px-2 py-1">
+            <p className="text-xs font-semibold text-slate-900 truncate">
+              {user.firstName} {user.lastName}
+            </p>
+            <p className="text-[11px] text-slate-500 truncate">{user.email}</p>
+          </div>
+
+          <div className="space-y-1">
+            <Link
+              href="/"
+              className="flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium text-slate-600 hover:bg-white hover:text-slate-950 hover:shadow-2xs transition-all"
+            >
+              <Store className="h-3.5 w-3.5" />
+              View Live Storefront
+            </Link>
+            <button
+              type="button"
+              onClick={() => void logout()}
+              className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
+            >
+              <LogOut className="h-3.5 w-3.5" />
+              Log out
+            </button>
+          </div>
         </div>
       </aside>
 
-      <main className="flex-1 min-w-0 w-full max-w-7xl mx-auto p-4 sm:p-6 lg:p-8 overflow-x-hidden">
-        {children}
-      </main>
+      {/* Main Column */}
+      <div className="flex-1 min-w-0 flex flex-col lg:h-screen lg:overflow-y-auto">
+        <header className="sticky top-0 z-20 flex h-14 items-center justify-between gap-3 border-b border-slate-200/80 bg-white/85 px-4 sm:px-6 lg:px-8 backdrop-blur-md">
+          <div className="flex items-center gap-3 min-w-0">
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen(true)}
+              className="rounded-lg p-1.5 text-slate-600 hover:bg-slate-100 lg:hidden"
+              aria-label="Open admin navigation"
+            >
+              <Menu className="h-5 w-5" />
+            </button>
+            <span className="text-sm font-semibold text-slate-900 truncate">
+              {activeItem.label}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <Link
+              href="/"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 transition-colors"
+            >
+              <Store className="h-3.5 w-3.5 text-blue-600" />
+              <span className="hidden sm:inline">Storefront</span>
+            </Link>
+          </div>
+        </header>
+
+        <main className="flex-1 min-w-0 w-full max-w-6xl mx-auto p-4 sm:p-6 lg:p-8 overflow-x-hidden">
+          {children}
+        </main>
+      </div>
     </div>
   );
 }

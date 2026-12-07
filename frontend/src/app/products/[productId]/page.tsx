@@ -7,6 +7,7 @@ import {
   ArrowLeft,
   Box,
   Check,
+  Heart,
   ImageIcon,
   Minus,
   Plus,
@@ -16,7 +17,9 @@ import {
 import { ApiError, productsApi } from "@/lib/api";
 import type { ProductDetail, ProductVariantDetail } from "@/lib/types";
 import { useCart } from "@/components/providers/cart-provider";
+import { useWishlist } from "@/components/providers/wishlist-provider";
 import { ProductModelViewer } from "@/components/product/product-model-viewer";
+import { ProductReviews } from "@/components/product/product-reviews";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { formatPrice } from "@/lib/utils";
@@ -28,6 +31,8 @@ function ProductDetailContent({
 }) {
   const { productId } = use(params);
   const { addItem } = useCart();
+  const { isSaved, toggleWishlist } = useWishlist();
+  const [isTogglingSave, setIsTogglingSave] = useState(false);
 
   const [product, setProduct] = useState<ProductDetail | null>(null);
   const [selectedVariantId, setSelectedVariantId] = useState<string>("");
@@ -260,9 +265,39 @@ function ProductDetailContent({
               ))}
             </div>
 
-            <h1 className="mt-3 text-2xl sm:text-3xl font-bold tracking-tight text-slate-950">
-              {product.name}
-            </h1>
+            <div className="flex items-start justify-between gap-3 mt-3">
+              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-950">
+                {product.name}
+              </h1>
+              <button
+                type="button"
+                disabled={isTogglingSave}
+                onClick={() => {
+                  setIsTogglingSave(true);
+                  void toggleWishlist(
+                    product.productId,
+                    `/products/${product.productId}`
+                  ).finally(() => setIsTogglingSave(false));
+                }}
+                aria-label={
+                  isSaved(product.productId)
+                    ? "Remove from wishlist"
+                    : "Save to wishlist"
+                }
+                className={`shrink-0 inline-flex h-10 items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold transition-all cursor-pointer ${
+                  isSaved(product.productId)
+                    ? "border-rose-200 bg-rose-50 text-rose-600"
+                    : "border-slate-200 bg-white text-slate-700 hover:border-rose-200 hover:text-rose-600"
+                }`}
+              >
+                <Heart
+                  className={`h-4 w-4 ${
+                    isSaved(product.productId) ? "fill-rose-500" : ""
+                  }`}
+                />
+                <span>{isSaved(product.productId) ? "Saved" : "Save"}</span>
+              </button>
+            </div>
 
             {product.shortDescription && (
               <p className="mt-2 text-sm sm:text-base text-slate-600">
@@ -454,6 +489,8 @@ function ProductDetailContent({
           )}
         </div>
       </div>
+
+      <ProductReviews productId={product.productId} />
     </div>
   );
 }

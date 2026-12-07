@@ -27,6 +27,10 @@ export const getProducts = async (query: ProductListQuery) => {
         sortOrder,
     } = query;
 
+    const searchTokens = search
+        ? search.trim().split(/\s+/).filter(Boolean)
+        : [];
+
     const where = {
         status: "ACTIVE" as const,
 
@@ -52,29 +56,65 @@ export const getProducts = async (query: ProductListQuery) => {
             }
             : {}),
 
-        ...(search
+        ...(searchTokens.length > 0
             ? {
-                OR: [
-                    {
-                        name: {
-                            contains: search,
+                AND: searchTokens.map((token) => ({
+                    OR: [
+                        {
+                            name: {
+                                contains: token,
+                            },
                         },
-                    },
-                    {
-                        shortDescription: {
-                            contains: search,
+                        {
+                            slug: {
+                                contains: token,
+                            },
                         },
-                    },
-                    {
-                        brand: {
-                            is: {
-                                name: {
-                                    contains: search,
+                        {
+                            shortDescription: {
+                                contains: token,
+                            },
+                        },
+                        {
+                            description: {
+                                contains: token,
+                            },
+                        },
+                        {
+                            brand: {
+                                is: {
+                                    name: {
+                                        contains: token,
+                                    },
                                 },
                             },
                         },
-                    },
-                ],
+                        {
+                            categories: {
+                                some: {
+                                    category: {
+                                        is: {
+                                            isActive: true,
+                                            name: {
+                                                contains: token,
+                                            },
+                                        },
+                                    },
+                                },
+                            },
+                        },
+                        {
+                            variants: {
+                                some: {
+                                    isActive: true,
+                                    sku: {
+                                        contains: token,
+                                    },
+                                },
+                            },
+                        },
+                    ],
+                })),
             }
             : {}),
     };

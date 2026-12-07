@@ -99,6 +99,14 @@ function ProductsCatalogContent() {
     [router, searchParams]
   );
 
+  useEffect(() => {
+    if (searchInput.trim() === search.trim()) return;
+    const timer = setTimeout(() => {
+      updateParams({ search: searchInput.trim() || undefined });
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [searchInput, search, updateParams]);
+
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     updateParams({ search: searchInput.trim() || undefined });
@@ -177,12 +185,27 @@ function ProductsCatalogContent() {
               Search
             </label>
             <div className="flex gap-1.5">
-              <Input
-                value={searchInput}
-                onChange={(e) => setSearchInput(e.target.value)}
-                placeholder="Model or brand..."
-                className="h-9 text-xs"
-              />
+              <div className="relative flex-1 min-w-0">
+                <Input
+                  value={searchInput}
+                  onChange={(e) => setSearchInput(e.target.value)}
+                  placeholder="Model, brand, or SKU..."
+                  className="h-9 pr-7 text-xs"
+                />
+                {searchInput && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSearchInput("");
+                      updateParams({ search: undefined });
+                    }}
+                    aria-label="Clear sidebar search"
+                    className="absolute right-2 top-2.5 text-slate-400 hover:text-slate-700 cursor-pointer"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                )}
+              </div>
               <Button type="submit" size="sm" variant="secondary">
                 <Search className="h-3.5 w-3.5" />
               </Button>

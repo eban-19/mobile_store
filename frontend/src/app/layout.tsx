@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import "./globals.css";
 import { AuthProvider } from "@/components/providers/auth-provider";
 import { CartProvider } from "@/components/providers/cart-provider";
+import { WishlistProvider } from "@/components/providers/wishlist-provider";
 import { StoreShell } from "@/components/layout/store-shell";
 
 export const metadata: Metadata = {
@@ -21,9 +22,11 @@ export default function RootLayout({
       <body className="min-h-full flex flex-col">
         <AuthProvider>
           <CartProvider>
-            <Suspense fallback={<div className="min-h-screen bg-slate-50" />}>
-              <StoreShell>{children}</StoreShell>
-            </Suspense>
+            <WishlistProvider>
+              <Suspense fallback={<div className="min-h-screen bg-slate-50" />}>
+                <StoreShell>{children}</StoreShell>
+              </Suspense>
+            </WishlistProvider>
           </CartProvider>
         </AuthProvider>
       </body>

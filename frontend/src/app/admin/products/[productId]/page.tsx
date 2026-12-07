@@ -53,6 +53,9 @@ function AdminProductEditorContent({
   const [isLoading, setIsLoading] = useState(true);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState<"details" | "variants" | "media">(
+    "details"
+  );
 
   // Product detail fields
   const [editName, setEditName] = useState("");
@@ -542,10 +545,43 @@ function AdminProductEditorContent({
         </div>
       )}
 
-      {/* Product Details */}
+      {/* Clean Tab Navigation */}
+      <div className="flex gap-1.5 overflow-x-auto border-b border-slate-200 pb-3 no-scrollbar">
+        {[
+          { id: "details" as const, label: "Details & Specs" },
+          {
+            id: "variants" as const,
+            label: `Variants (${product.variants.length})`,
+          },
+          {
+            id: "media" as const,
+            label: `Images & 3D (${allImages.length + allModels.length})`,
+          },
+        ].map((tab) => {
+          const active = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setActiveTab(tab.id)}
+              className={`shrink-0 rounded-xl px-4 py-2 text-xs sm:text-sm font-medium transition-all cursor-pointer ${
+                active
+                  ? "bg-slate-950 text-white shadow-2xs"
+                  : "bg-white text-slate-600 border border-slate-200/80 hover:bg-slate-100 hover:text-slate-900"
+              }`}
+            >
+              {tab.label}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Product Details + Specs */}
+      {activeTab === "details" && (
+      <div className="space-y-6">
       <form
         onSubmit={handleSaveProductDetails}
-        className="rounded-2xl border border-slate-200 bg-white p-5 space-y-4"
+        className="rounded-2xl border border-slate-200/80 bg-white p-5 sm:p-6 shadow-2xs space-y-4"
       >
         <h2 className="text-base font-bold text-slate-950">Product Details</h2>
         <div className="grid gap-3 sm:grid-cols-2">
@@ -684,201 +720,8 @@ function AdminProductEditorContent({
         )}
       </form>
 
-      {/* Variants & Attributes */}
-      <section className="rounded-2xl border border-slate-200 bg-white p-5 space-y-4">
-        <h2 className="text-base font-bold text-slate-950">
-          Variants & Attributes
-        </h2>
-        <div className="divide-y divide-slate-100">
-          {product.variants.map((v) => {
-            const isEditing = editingVariantId === v.variantId;
-            const avail = v.availableQuantity ?? 0;
-
-            return (
-              <div key={v.variantId} className="py-3.5 space-y-3 text-sm">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-mono font-semibold">{v.sku}</span>
-                    <span className="text-slate-600">
-                      — {formatPrice(v.price)}
-                    </span>
-                    <Badge variant={avail > 0 ? "success" : "destructive"}>
-                      {avail} in stock
-                    </Badge>
-                    <Badge variant={v.isActive ? "success" : "default"}>
-                      {v.isActive ? "Active" : "Inactive"}
-                    </Badge>
-                  </div>
-
-                  {!isArchived && (
-                    <div className="flex items-center gap-2">
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="ghost"
-                        onClick={() =>
-                          isEditing
-                            ? setEditingVariantId(null)
-                            : startEditingVariant(v)
-                        }
-                        className="gap-1"
-                      >
-                        <Pencil className="h-3.5 w-3.5" />
-                        {isEditing ? "Cancel" : "Edit"}
-                      </Button>
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        onClick={() =>
-                          void adminApi
-                            .updateVariantStatus(
-                              productId,
-                              v.variantId,
-                              !v.isActive
-                            )
-                            .then(loadProduct)
-                            .catch((err) =>
-                              setErrorMsg(
-                                err instanceof ApiError
-                                  ? err.message
-                                  : "Failed to toggle variant."
-                              )
-                            )
-                        }
-                      >
-                        {v.isActive ? "Deactivate" : "Activate"}
-                      </Button>
-                    </div>
-                  )}
-                </div>
-
-                {isEditing && (
-                  <div className="grid gap-2 sm:grid-cols-5 rounded-xl bg-slate-50 p-3">
-                    <Input
-                      value={variantSku}
-                      onChange={(e) => setVariantSku(e.target.value)}
-                      placeholder="SKU"
-                    />
-                    <Input
-                      value={variantPrice}
-                      onChange={(e) => setVariantPrice(e.target.value)}
-                      placeholder="Price"
-                    />
-                    <Input
-                      value={variantCompareAtPrice}
-                      onChange={(e) => setVariantCompareAtPrice(e.target.value)}
-                      placeholder="Compare-at Price"
-                    />
-                    <Input
-                      value={variantBarcode}
-                      onChange={(e) => setVariantBarcode(e.target.value)}
-                      placeholder="Barcode"
-                    />
-                    <Button
-                      type="button"
-                      size="sm"
-                      onClick={() => void handleSaveVariantEdit(v.variantId)}
-                    >
-                      Save Variant
-                    </Button>
-                  </div>
-                )}
-
-                {variantAttrs.length > 0 && (
-                  <div className="flex flex-wrap items-end gap-2 rounded-xl bg-slate-50/70 p-3">
-                    {variantAttrs.map((cfg) => (
-                      <div key={cfg.attributeId} className="min-w-36">
-                        <label className="mb-1 block text-[11px] font-medium text-slate-600">
-                          {cfg.attribute.name}
-                          {cfg.isRequired ? " *" : ""}
-                        </label>
-                        <select
-                          disabled={isArchived}
-                          value={
-                            variantAttrSelections[v.variantId]?.[
-                              cfg.attributeId
-                            ] ?? ""
-                          }
-                          onChange={(e) =>
-                            setVariantAttrSelections((prev) => ({
-                              ...prev,
-                              [v.variantId]: {
-                                ...(prev[v.variantId] ?? {}),
-                                [cfg.attributeId]: e.target.value,
-                              },
-                            }))
-                          }
-                          className="h-9 w-full rounded-lg border border-slate-200 bg-white px-2 text-xs"
-                        >
-                          <option value="">Select {cfg.attribute.name}</option>
-                          {cfg.attribute.values.map((val) => (
-                            <option
-                              key={val.attributeValueId}
-                              value={val.attributeValueId}
-                            >
-                              {val.value}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-                    ))}
-                    {!isArchived && (
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="secondary"
-                        onClick={() =>
-                          void handleSaveVariantAttributes(v.variantId)
-                        }
-                      >
-                        Save Attributes
-                      </Button>
-                    )}
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
-
-        {!isArchived && (
-          <form
-            onSubmit={handleCreateVariant}
-            className="grid gap-2 sm:grid-cols-5 pt-2"
-          >
-            <Input
-              required
-              value={newSku}
-              onChange={(e) => setNewSku(e.target.value)}
-              placeholder="New variant SKU *"
-            />
-            <Input
-              required
-              value={newPrice}
-              onChange={(e) => setNewPrice(e.target.value)}
-              placeholder="Price ETB *"
-            />
-            <Input
-              value={newCompareAtPrice}
-              onChange={(e) => setNewCompareAtPrice(e.target.value)}
-              placeholder="Compare-at Price"
-            />
-            <Input
-              value={newBarcode}
-              onChange={(e) => setNewBarcode(e.target.value)}
-              placeholder="Barcode"
-            />
-            <Button type="submit" className="gap-1.5">
-              <Plus className="h-4 w-4" />
-              Add Variant
-            </Button>
-          </form>
-        )}
-      </section>
-
       {/* Specifications */}
-      <section className="rounded-2xl border border-slate-200 bg-white p-5 space-y-4">
+      <section className="rounded-2xl border border-slate-200/80 bg-white p-5 sm:p-6 shadow-2xs space-y-4">
         <h2 className="text-base font-bold text-slate-950">
           Product Specifications
         </h2>
@@ -920,8 +763,244 @@ function AdminProductEditorContent({
           </form>
         )}
       </section>
+      </div>
+      )}
+
+      {/* Variants & Attributes */}
+      {activeTab === "variants" && (
+      <section className="rounded-2xl border border-slate-200/80 bg-white p-5 sm:p-6 shadow-2xs space-y-5">
+        <h2 className="text-base font-bold text-slate-950">
+          Variants & Attributes
+        </h2>
+        <div className="overflow-x-auto rounded-xl border border-slate-200/80">
+          <table className="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr className="border-b border-slate-100 bg-slate-50/70 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                <th className="py-2.5 px-4">SKU</th>
+                <th className="py-2.5 px-4">Price</th>
+                <th className="py-2.5 px-4">Compare-At</th>
+                <th className="py-2.5 px-4">Stock</th>
+                <th className="py-2.5 px-4">Status</th>
+                <th className="py-2.5 px-4 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {product.variants.map((v) => {
+                const isEditing = editingVariantId === v.variantId;
+                const avail = v.availableQuantity ?? 0;
+
+                return (
+                  <React.Fragment key={v.variantId}>
+                    <tr className="hover:bg-slate-50/60">
+                      <td className="py-3 px-4 font-mono font-semibold text-slate-950 whitespace-nowrap">
+                        {v.sku}
+                      </td>
+                      <td className="py-3 px-4 font-mono text-slate-700 whitespace-nowrap">
+                        {formatPrice(v.price)}
+                      </td>
+                      <td className="py-3 px-4 font-mono text-xs text-slate-400 whitespace-nowrap">
+                        {v.compareAtPrice ? formatPrice(v.compareAtPrice) : "—"}
+                      </td>
+                      <td className="py-3 px-4 whitespace-nowrap">
+                        <Badge variant={avail > 0 ? "success" : "destructive"}>
+                          {avail} in stock
+                        </Badge>
+                      </td>
+                      <td className="py-3 px-4 whitespace-nowrap">
+                        <Badge variant={v.isActive ? "success" : "default"}>
+                          {v.isActive ? "Active" : "Inactive"}
+                        </Badge>
+                      </td>
+                      <td className="py-3 px-4 text-right whitespace-nowrap">
+                        {!isArchived && (
+                          <div className="inline-flex items-center justify-end gap-1.5">
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="ghost"
+                              onClick={() =>
+                                isEditing
+                                  ? setEditingVariantId(null)
+                                  : startEditingVariant(v)
+                              }
+                              className="gap-1"
+                            >
+                              <Pencil className="h-3.5 w-3.5" />
+                              {isEditing ? "Cancel" : "Edit"}
+                            </Button>
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="outline"
+                              onClick={() =>
+                                void adminApi
+                                  .updateVariantStatus(
+                                    productId,
+                                    v.variantId,
+                                    !v.isActive
+                                  )
+                                  .then(loadProduct)
+                                  .catch((err) =>
+                                    setErrorMsg(
+                                      err instanceof ApiError
+                                        ? err.message
+                                        : "Failed to toggle variant."
+                                    )
+                                  )
+                              }
+                            >
+                              {v.isActive ? "Deactivate" : "Activate"}
+                            </Button>
+                          </div>
+                        )}
+                      </td>
+                    </tr>
+
+                    {(isEditing || variantAttrs.length > 0) && (
+                      <tr className="bg-slate-50/50">
+                        <td colSpan={6} className="px-4 py-3 space-y-3">
+                          {isEditing && (
+                            <div className="grid gap-2 sm:grid-cols-5 rounded-xl border border-slate-200 bg-white p-3">
+                              <Input
+                                value={variantSku}
+                                onChange={(e) => setVariantSku(e.target.value)}
+                                placeholder="SKU"
+                              />
+                              <Input
+                                value={variantPrice}
+                                onChange={(e) => setVariantPrice(e.target.value)}
+                                placeholder="Price"
+                              />
+                              <Input
+                                value={variantCompareAtPrice}
+                                onChange={(e) =>
+                                  setVariantCompareAtPrice(e.target.value)
+                                }
+                                placeholder="Compare-at Price"
+                              />
+                              <Input
+                                value={variantBarcode}
+                                onChange={(e) =>
+                                  setVariantBarcode(e.target.value)
+                                }
+                                placeholder="Barcode"
+                              />
+                              <Button
+                                type="button"
+                                size="sm"
+                                onClick={() =>
+                                  void handleSaveVariantEdit(v.variantId)
+                                }
+                              >
+                                Save Variant
+                              </Button>
+                            </div>
+                          )}
+
+                          {variantAttrs.length > 0 && (
+                            <div className="flex flex-wrap items-end gap-2">
+                              {variantAttrs.map((cfg) => (
+                                <div key={cfg.attributeId} className="min-w-36">
+                                  <label className="mb-1 block text-[11px] font-medium text-slate-600">
+                                    {cfg.attribute.name}
+                                    {cfg.isRequired ? " *" : ""}
+                                  </label>
+                                  <select
+                                    disabled={isArchived}
+                                    value={
+                                      variantAttrSelections[v.variantId]?.[
+                                        cfg.attributeId
+                                      ] ?? ""
+                                    }
+                                    onChange={(e) =>
+                                      setVariantAttrSelections((prev) => ({
+                                        ...prev,
+                                        [v.variantId]: {
+                                          ...(prev[v.variantId] ?? {}),
+                                          [cfg.attributeId]: e.target.value,
+                                        },
+                                      }))
+                                    }
+                                    className="h-9 w-full rounded-lg border border-slate-200 bg-white px-2 text-xs"
+                                  >
+                                    <option value="">
+                                      Select {cfg.attribute.name}
+                                    </option>
+                                    {cfg.attribute.values.map((val) => (
+                                      <option
+                                        key={val.attributeValueId}
+                                        value={val.attributeValueId}
+                                      >
+                                        {val.value}
+                                      </option>
+                                    ))}
+                                  </select>
+                                </div>
+                              ))}
+                              {!isArchived && (
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  variant="secondary"
+                                  onClick={() =>
+                                    void handleSaveVariantAttributes(
+                                      v.variantId
+                                    )
+                                  }
+                                >
+                                  Save Attributes
+                                </Button>
+                              )}
+                            </div>
+                          )}
+                        </td>
+                      </tr>
+                    )}
+                  </React.Fragment>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+
+        {!isArchived && (
+          <form
+            onSubmit={handleCreateVariant}
+            className="grid gap-2 sm:grid-cols-5 pt-2"
+          >
+            <Input
+              required
+              value={newSku}
+              onChange={(e) => setNewSku(e.target.value)}
+              placeholder="New variant SKU *"
+            />
+            <Input
+              required
+              value={newPrice}
+              onChange={(e) => setNewPrice(e.target.value)}
+              placeholder="Price ETB *"
+            />
+            <Input
+              value={newCompareAtPrice}
+              onChange={(e) => setNewCompareAtPrice(e.target.value)}
+              placeholder="Compare-at Price"
+            />
+            <Input
+              value={newBarcode}
+              onChange={(e) => setNewBarcode(e.target.value)}
+              placeholder="Barcode"
+            />
+            <Button type="submit" className="gap-1.5">
+              <Plus className="h-4 w-4" />
+              Add Variant
+            </Button>
+          </form>
+        )}
+      </section>
+      )}
 
       {/* Images & 3D Models */}
+      {activeTab === "media" && (
       <div className="grid gap-6 md:grid-cols-2">
         <section className="rounded-2xl border border-slate-200 bg-white p-5 space-y-4">
           <h2 className="text-base font-bold text-slate-950">Product Images</h2>
@@ -1204,6 +1283,7 @@ function AdminProductEditorContent({
           </div>
         </section>
       </div>
+      )}
     </div>
   );
 }

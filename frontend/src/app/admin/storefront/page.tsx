@@ -180,17 +180,43 @@ export default function AdminStorefrontPage() {
     );
   }
 
+  const THEME_SWATCHES: {
+    value: HeroBackgroundTheme;
+    label: string;
+    swatchClass: string;
+  }[] = [
+    {
+      value: "AURORA_BLUE",
+      label: "Aurora Blue",
+      swatchClass: "bg-gradient-to-br from-blue-500 to-sky-400",
+    },
+    {
+      value: "EMERALD_TECH",
+      label: "Emerald Tech",
+      swatchClass: "bg-gradient-to-br from-emerald-500 to-teal-400",
+    },
+    {
+      value: "SUNSET_GOLD",
+      label: "Sunset Gold",
+      swatchClass: "bg-gradient-to-br from-amber-500 to-rose-400",
+    },
+    {
+      value: "MIDNIGHT_PURPLE",
+      label: "Midnight Purple",
+      swatchClass: "bg-gradient-to-br from-violet-500 to-blue-500",
+    },
+  ];
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-slate-950 flex items-center gap-2">
+          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-950 flex items-center gap-2">
             <Sparkles className="h-5 w-5 text-blue-600" />
-            Storefront Hero & 3D Background
+            Storefront Hero & 3D
           </h1>
-          <p className="text-sm text-slate-500">
-            Customize your public homepage hero copy, animated 3D visual,
-            background theme, and scroll motion
+          <p className="text-sm text-slate-500 mt-0.5">
+            Customize your homepage headline, 3D visual mode, and theme
           </p>
         </div>
 
@@ -213,10 +239,11 @@ export default function AdminStorefrontPage() {
         </div>
       )}
 
+      <div className="grid gap-6 lg:grid-cols-12 items-start">
       {/* Text, Mode & Theme Settings */}
       <form
         onSubmit={handleSaveSettings}
-        className="rounded-2xl border border-slate-200 bg-white p-5 space-y-5"
+        className="lg:col-span-7 min-w-0 rounded-2xl border border-slate-200/80 bg-white p-5 sm:p-6 shadow-2xs space-y-5"
       >
         <h2 className="text-base font-bold text-slate-950">
           Hero Content & Animation Controls
@@ -320,25 +347,35 @@ export default function AdminStorefrontPage() {
             />
           </div>
 
-          <div>
-            <label className="mb-1 block text-xs font-medium text-slate-600">
+          <div className="sm:col-span-2">
+            <label className="mb-1.5 block text-xs font-medium text-slate-600">
               Animated Background Theme
             </label>
-            <select
-              value={backgroundTheme}
-              onChange={(e) =>
-                setBackgroundTheme(e.target.value as HeroBackgroundTheme)
-              }
-              className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm"
-            >
-              <option value="AURORA_BLUE">Aurora Blue</option>
-              <option value="EMERALD_TECH">Emerald Tech</option>
-              <option value="SUNSET_GOLD">Sunset Gold</option>
-              <option value="MIDNIGHT_PURPLE">Midnight Purple</option>
-            </select>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              {THEME_SWATCHES.map((t) => {
+                const selected = backgroundTheme === t.value;
+                return (
+                  <button
+                    key={t.value}
+                    type="button"
+                    onClick={() => setBackgroundTheme(t.value)}
+                    className={`flex items-center gap-2 rounded-xl border p-2.5 text-left text-xs font-medium transition-all cursor-pointer ${
+                      selected
+                        ? "border-slate-950 bg-slate-50 ring-1 ring-slate-950"
+                        : "border-slate-200 bg-white hover:bg-slate-50"
+                    }`}
+                  >
+                    <span
+                      className={`h-4 w-4 rounded-full shrink-0 ${t.swatchClass}`}
+                    />
+                    <span className="truncate">{t.label}</span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
-          <div>
+          <div className="sm:col-span-2">
             <label className="mb-1 block text-xs font-medium text-slate-600">
               Scroll Rotation Speed ({scrollRotationSpeed}x)
             </label>
@@ -369,9 +406,9 @@ export default function AdminStorefrontPage() {
       </form>
 
       {/* Media Uploads */}
-      <div className="grid gap-6 md:grid-cols-2">
+      <div className="lg:col-span-5 space-y-6">
         {/* Custom Hero Image */}
-        <section className="min-w-0 rounded-2xl border border-slate-200 bg-white p-5 space-y-4">
+        <section className="min-w-0 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-2xs space-y-4">
           <div className="flex items-center justify-between">
             <h2 className="text-base font-bold text-slate-950 flex items-center gap-2">
               <ImageIcon className="h-4 w-4 text-blue-600" />
@@ -446,7 +483,7 @@ export default function AdminStorefrontPage() {
         </section>
 
         {/* Custom Hero 3D Model */}
-        <section className="min-w-0 rounded-2xl border border-slate-200 bg-white p-5 space-y-4">
+        <section className="min-w-0 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-2xs space-y-4">
           <div className="flex items-center justify-between">
             <h2 className="text-base font-bold text-slate-950 flex items-center gap-2">
               <Box className="h-4 w-4 text-blue-600" />
@@ -521,6 +558,7 @@ export default function AdminStorefrontPage() {
               : "Upload Hero 3D Model"}
           </Button>
         </section>
+      </div>
       </div>
     </div>
   );

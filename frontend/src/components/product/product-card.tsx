@@ -4,7 +4,8 @@ import React, { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { motion } from "motion/react";
-import { Box, ImageIcon, Smartphone } from "lucide-react";
+import { Box, Heart, ImageIcon, Smartphone } from "lucide-react";
+import { useWishlist } from "@/components/providers/wishlist-provider";
 import { Badge } from "@/components/ui/badge";
 import { ProductModelViewer } from "@/components/product/product-model-viewer";
 import { formatPrice } from "@/lib/utils";
@@ -19,6 +20,9 @@ export function ProductCard({
 }) {
   const primaryImage = product.images[0] ?? null;
   const firstModel = product.models3D?.[0] ?? null;
+  const { isSaved, toggleWishlist } = useWishlist();
+  const saved = isSaved(product.productId);
+  const [isTogglingWishlist, setIsTogglingWishlist] = useState(false);
 
   // Automatically render 3D on the card when the product has a 3D model and no 2D photo,
   // or allow toggling between Photo and 3D when both exist.
@@ -118,6 +122,29 @@ export function ProductCard({
               )}
             </div>
           )}
+
+          <button
+            type="button"
+            disabled={isTogglingWishlist}
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              setIsTogglingWishlist(true);
+              void toggleWishlist(
+                product.productId,
+                `/products/${product.productId}`
+              ).finally(() => setIsTogglingWishlist(false));
+            }}
+            aria-label={saved ? "Remove from wishlist" : "Save to wishlist"}
+            title={saved ? "Saved to wishlist" : "Save to wishlist"}
+            className={`absolute bottom-2.5 right-2.5 z-10 flex h-8 w-8 items-center justify-center rounded-full border shadow-xs backdrop-blur-md transition-all cursor-pointer ${
+              saved
+                ? "border-rose-200 bg-rose-50/95 text-rose-600"
+                : "border-slate-200/80 bg-white/90 text-slate-600 hover:border-rose-200 hover:text-rose-600"
+            }`}
+          >
+            <Heart className={`h-4 w-4 ${saved ? "fill-rose-500" : ""}`} />
+          </button>
         </div>
 
         <div className="flex flex-1 flex-col p-3.5 sm:p-4">

@@ -1,9 +1,10 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
+  Heart,
   Home,
   LayoutGrid,
   Search,
@@ -12,23 +13,44 @@ import {
   Smartphone,
   User,
   LogOut,
+  X,
 } from "lucide-react";
 import { useAuth } from "@/components/providers/auth-provider";
 import { useCart } from "@/components/providers/cart-provider";
+import { useWishlist } from "@/components/providers/wishlist-provider";
 import { cn } from "@/lib/utils";
 
 export function StoreShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const urlSearch = searchParams.get("search") ?? "";
   const { user, isAdmin, logout } = useAuth();
   const { cart } = useCart();
-  const [searchTerm, setSearchTerm] = useState("");
+  const { wishlist } = useWishlist();
+  const [searchTerm, setSearchTerm] = useState(urlSearch);
+
+  useEffect(() => {
+    setSearchTerm(urlSearch);
+  }, [urlSearch]);
 
   const isAdminRoute = pathname.startsWith("/admin");
 
-  const handleSearch = (e: React.FormEvent) => {
-    e.preventDefault();
-    const trimmed = searchTerm.trim();
+  const navigateWithSearch = (rawQuery: string) => {
+    const trimmed = rawQuery.trim();
+    if (pathname === "/products") {
+      const next = new URLSearchParams(searchParams.toString());
+      if (trimmed) {
+        next.set("search", trimmed);
+      } else {
+        next.delete("search");
+      }
+      next.delete("page");
+      const qs = next.toString();
+      router.replace(qs ? `/products?${qs}` : "/products");
+      return;
+    }
+
     if (trimmed) {
       router.push(`/products?search=${encodeURIComponent(trimmed)}`);
     } else {
@@ -36,11 +58,27 @@ export function StoreShell({ children }: { children: React.ReactNode }) {
     }
   };
 
+  useEffect(() => {
+    if (pathname !== "/products") return;
+    if (searchTerm.trim() === urlSearch.trim()) return;
+    const timer = setTimeout(() => {
+      navigateWithSearch(searchTerm);
+    }, 300);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchTerm, pathname, urlSearch]);
+
+  const handleSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    navigateWithSearch(searchTerm);
+  };
+
   if (isAdminRoute) {
     return <>{children}</>;
   }
 
   const cartCount = cart.summary.totalQuantity;
+  const wishlistCount = wishlist.items.length;
 
   return (
     <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
@@ -60,14 +98,36 @@ export function StoreShell({ children }: { children: React.ReactNode }) {
             onSubmit={handleSearch}
             className="hidden md:flex flex-1 max-w-md items-center relative"
           >
-            <Search className="absolute left-3.5 h-4 w-4 text-slate-400" />
+            <Search className="pointer-events-none absolute left-3.5 h-4 w-4 text-slate-400" />
             <input
-              type="search"
+              type="text"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="Search phones, chargers, cases..."
-              className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 pl-10 pr-4 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:bg-white focus:outline-none"
+              placeholder="Search phones, brands, chargers..."
+              className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 pl-10 pr-20 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:bg-white focus:outline-none"
             />
+            {searchTerm && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchTerm("");
+                  if (pathname === "/products") {
+                    navigateWithSearch("");
+                  }
+                }}
+                aria-label="Clear search"
+                className="absolute right-11 rounded-md p-1 text-slate-400 hover:bg-slate-200/70 hover:text-slate-700 cursor-pointer"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            )}
+            <button
+              type="submit"
+              aria-label="Submit search"
+              className="absolute right-1.5 inline-flex h-7 items-center rounded-lg bg-blue-600 px-2.5 text-xs font-medium text-white hover:bg-blue-700 cursor-pointer"
+            >
+              Go
+            </button>
           </form>
 
           <nav className="flex items-center gap-1 sm:gap-2">
@@ -92,6 +152,25 @@ export function StoreShell({ children }: { children: React.ReactNode }) {
                 <span className="hidden sm:inline">Admin</span>
               </Link>
             )}
+
+            <Link
+              href="/wishlist"
+              className={cn(
+                "relative inline-flex h-10 items-center gap-1.5 rounded-xl px-2.5 sm:px-3 text-sm font-medium transition-colors",
+                pathname === "/wishlist"
+                  ? "bg-rose-50 text-rose-700"
+                  : "text-slate-700 hover:bg-slate-100"
+              )}
+              aria-label="Wishlist"
+            >
+              <Heart className="h-5 w-5" />
+              <span className="hidden lg:inline">Saved</span>
+              {wishlistCount > 0 && (
+                <span className="inline-flex min-w-5 h-5 items-center justify-center rounded-full bg-rose-500 px-1.5 text-[11px] font-semibold text-white">
+                  {wishlistCount}
+                </span>
+              )}
+            </Link>
 
             <Link
               href="/cart"
@@ -139,14 +218,36 @@ export function StoreShell({ children }: { children: React.ReactNode }) {
         {/* Mobile Search Bar */}
         <div className="border-t border-slate-100 px-4 py-2 md:hidden">
           <form onSubmit={handleSearch} className="relative flex items-center">
-            <Search className="absolute left-3 h-4 w-4 text-slate-400" />
+            <Search className="pointer-events-none absolute left-3 h-4 w-4 text-slate-400" />
             <input
-              type="search"
+              type="text"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               placeholder="Search smartphones & accessories..."
-              className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 pl-9 pr-4 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:bg-white focus:outline-none"
+              className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 pl-9 pr-20 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:bg-white focus:outline-none"
             />
+            {searchTerm && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchTerm("");
+                  if (pathname === "/products") {
+                    navigateWithSearch("");
+                  }
+                }}
+                aria-label="Clear mobile search"
+                className="absolute right-11 rounded-md p-1 text-slate-400 hover:text-slate-700 cursor-pointer"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            )}
+            <button
+              type="submit"
+              aria-label="Submit mobile search"
+              className="absolute right-1.5 inline-flex h-7 items-center rounded-lg bg-blue-600 px-2.5 text-xs font-medium text-white hover:bg-blue-700 cursor-pointer"
+            >
+              Go
+            </button>
           </form>
         </div>
       </header>

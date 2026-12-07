@@ -24,6 +24,29 @@ export interface UserSummary {
   createdAt?: string;
 }
 
+export type CustomerAccountStatus = "ACTIVE" | "INACTIVE" | "SUSPENDED";
+
+export interface AdminCustomer {
+  userId: string;
+  firstName: string;
+  lastName: string;
+  email: string | null;
+  phone: string;
+  status: CustomerAccountStatus;
+  emailVerifiedAt: string | null;
+  phoneVerifiedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  _count: {
+    addresses: number;
+    orders: number;
+  };
+}
+
+export interface AdminCustomerDetail extends AdminCustomer {
+  addresses: Address[];
+}
+
 export interface Address {
   addressId: string;
   userId: string;
@@ -295,6 +318,15 @@ export interface OrderItem {
   unitPrice: string;
   discountAmount: string;
   lineTotal: string;
+  devices?: Array<{
+    device: {
+      deviceId: string;
+      imei1: string;
+      imei2: string | null;
+      serialNumber: string | null;
+      status: string;
+    };
+  }>;
 }
 
 export interface OrderPayment {
@@ -482,4 +514,106 @@ export interface StorefrontSettings {
   enableParticles: boolean;
   scrollRotationSpeed: string | number;
   updatedAt: string;
+}
+
+export type ReviewStatus = "PENDING" | "APPROVED" | "REJECTED";
+
+export interface ProductReview {
+  reviewId: string;
+  userId: string;
+  productId: string;
+  orderItemId: string;
+  rating: number;
+  title: string | null;
+  comment: string | null;
+  status: ReviewStatus;
+  createdAt: string;
+  updatedAt: string;
+  user: {
+    userId: string;
+    firstName: string;
+    lastName: string;
+  };
+  orderItem?: {
+    sku: string;
+    variantDescription: string | null;
+  };
+}
+
+export interface ProductReviewSummary {
+  averageRating: number;
+  totalReviews: number;
+  distribution: Record<number, number>;
+}
+
+export interface ReviewEligibility {
+  canReview: boolean;
+  eligibleItems: Array<{
+    orderItemId: string;
+    sku: string;
+    variantDescription: string | null;
+    order: {
+      orderNumber: string;
+      placedAt: string;
+    };
+  }>;
+  myReviews: Array<{
+    reviewId: string;
+    orderItemId: string;
+    rating: number;
+    title: string | null;
+    comment: string | null;
+    status: ReviewStatus;
+    createdAt: string;
+  }>;
+}
+
+export interface AdminReviewItem {
+  reviewId: string;
+  userId: string;
+  productId: string;
+  orderItemId: string;
+  rating: number;
+  title: string | null;
+  comment: string | null;
+  status: ReviewStatus;
+  createdAt: string;
+  updatedAt: string;
+  user: {
+    userId: string;
+    firstName: string;
+    lastName: string;
+    phone: string;
+  };
+  product: {
+    productId: string;
+    name: string;
+  };
+  orderItem: {
+    sku: string;
+    order: {
+      orderNumber: string;
+    };
+  };
+}
+
+export interface AdminReviewCounts {
+  pending: number;
+  approved: number;
+  rejected: number;
+  total: number;
+}
+
+export interface WishlistItem {
+  wishlistItemId: string;
+  wishlistId: string;
+  productId: string;
+  addedAt: string;
+  product: ProductListItem;
+}
+
+export interface Wishlist {
+  wishlistId: string | null;
+  name: string;
+  items: WishlistItem[];
 }

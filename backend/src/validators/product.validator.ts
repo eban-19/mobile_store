@@ -2,12 +2,17 @@ import { z } from "zod";
 
 const positiveInteger = z.coerce.number().int().min(1);
 
+const optionalSearchString = z.preprocess(
+    (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
+    z.string().trim().min(1).max(100).optional()
+);
+
 export const productListQuerySchema = z.object({
     page: positiveInteger.default(1),
 
     limit: z.coerce.number().int().min(1).max(50).default(12),
 
-    search: z.string().trim().min(1).max(100).optional(),
+    search: optionalSearchString,
 
     brandId: z
         .string()
