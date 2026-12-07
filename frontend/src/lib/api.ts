@@ -30,6 +30,8 @@ import type {
   ReviewEligibility,
   ReviewStatus,
   SerializedDevice,
+  StockTransfer,
+  StockTransferStatus,
   StoreLocation,
   StorePromotion,
   StorefrontSettings,
@@ -623,6 +625,51 @@ export const adminApi = {
     apiRequest<StoreLocation>("/api/admin/locations", {
       method: "POST",
       body: JSON.stringify(body),
+    }),
+  updateLocation: (
+    locationId: string,
+    body: {
+      name?: string;
+      address?: string;
+      phone?: string | null;
+      isActive?: boolean;
+    }
+  ) =>
+    apiRequest<StoreLocation>(`/api/admin/locations/${locationId}`, {
+      method: "PATCH",
+      body: JSON.stringify(body),
+    }),
+  listTransfers: (params: {
+    page?: number;
+    limit?: number;
+    status?: StockTransferStatus | "";
+  } = {}) =>
+    apiRequest<StockTransfer[]>(`/api/admin/transfers${buildQuery(params)}`),
+  createTransfer: (body: {
+    fromLocationId: string;
+    toLocationId: string;
+    note?: string | null;
+    items: Array<{
+      variantId: string;
+      quantity?: number;
+      deviceIds?: string[];
+    }>;
+  }) =>
+    apiRequest<StockTransfer>("/api/admin/transfers", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  dispatchTransfer: (transferId: string) =>
+    apiRequest<StockTransfer>(`/api/admin/transfers/${transferId}/dispatch`, {
+      method: "PATCH",
+    }),
+  receiveTransfer: (transferId: string) =>
+    apiRequest<StockTransfer>(`/api/admin/transfers/${transferId}/receive`, {
+      method: "PATCH",
+    }),
+  cancelTransfer: (transferId: string) =>
+    apiRequest<StockTransfer>(`/api/admin/transfers/${transferId}/cancel`, {
+      method: "PATCH",
     }),
   listInventory: (params: {
     page?: number;

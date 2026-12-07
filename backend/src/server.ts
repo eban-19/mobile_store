@@ -29,6 +29,7 @@ import adminCustomerRoutes from "./routes/admin-customers.routes.js";
 import adminOrderRoutes from "./routes/admin-orders.routes.js";
 import adminReviewRoutes from "./routes/admin-reviews.routes.js";
 import adminPromotionsRoutes from "./routes/admin-promotions.routes.js";
+import adminTransferRoutes from "./routes/admin-transfers.routes.js";
 import adminStorefrontRoutes from "./routes/admin-storefront.routes.js";
 
 const app = express();
@@ -86,6 +87,7 @@ app.use("/api/admin/customers", adminCustomerRoutes);
 app.use("/api/admin/orders", adminOrderRoutes);
 app.use("/api/admin/reviews", adminReviewRoutes);
 app.use("/api/admin/promotions", adminPromotionsRoutes);
+app.use("/api/admin/transfers", adminTransferRoutes);
 app.use("/api/admin/storefront", adminStorefrontRoutes);
 app.use("/api/admin", adminCatalogRoutes);
 app.use(notFoundMiddleware);

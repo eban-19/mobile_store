@@ -671,3 +671,50 @@ export interface StorePromotion {
     };
   }>;
 }
+
+export type StockTransferStatus =
+  | "REQUESTED"
+  | "APPROVED"
+  | "IN_TRANSIT"
+  | "RECEIVED"
+  | "CANCELLED";
+
+export interface StockTransfer {
+  transferId: string;
+  transferNumber: string;
+  fromLocationId: string;
+  toLocationId: string;
+  status: StockTransferStatus;
+  dispatchedAt: string | null;
+  receivedAt: string | null;
+  note: string | null;
+  createdAt: string;
+  fromLocation: { locationId: string; name: string };
+  toLocation: { locationId: string; name: string };
+  requester?: { userId: string; firstName: string; lastName: string };
+  approver?: { userId: string; firstName: string; lastName: string } | null;
+  items: Array<{
+    transferItemId: string;
+    variantId: string;
+    quantity: number;
+    receivedQuantity: number;
+    variant: {
+      variantId: string;
+      sku: string;
+      product: {
+        productId: string;
+        name: string;
+        inventoryTrackingType: "IMEI" | "QUANTITY";
+      };
+    };
+    devices: Array<{
+      deviceId: string;
+      device: {
+        deviceId: string;
+        imei1: string;
+        serialNumber: string | null;
+        status: string;
+      };
+    }>;
+  }>;
+}
