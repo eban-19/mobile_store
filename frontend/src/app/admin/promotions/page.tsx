@@ -471,157 +471,192 @@ export default function AdminPromotionsPage() {
         </div>
       )}
 
-      {/* New Coupon Drawer */}
+      {/* New Coupon Centered Modal */}
       {showCouponModal && (
-        <div className="fixed inset-0 z-50 flex justify-end">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6">
           <div
-            className="fixed inset-0 bg-slate-950/45 backdrop-blur-[2px]"
+            className="fixed inset-0 bg-slate-950/50 backdrop-blur-xs"
             onClick={() => !isSubmitting && setShowCouponModal(false)}
             aria-hidden="true"
           />
           <form
             onSubmit={handleCreateCoupon}
-            className="relative z-10 flex h-full w-full max-w-lg flex-col bg-white shadow-2xl"
+            className="relative z-10 flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
           >
-            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
-              <h2 className="text-base font-bold text-slate-950">New Coupon</h2>
+            <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
+              <div>
+                <h2 className="text-base font-bold text-slate-950">
+                  Create New Coupon
+                </h2>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Configure discount code, limits, and active dates
+                </p>
+              </div>
               <button
                 type="button"
+                disabled={isSubmitting}
                 onClick={() => setShowCouponModal(false)}
-                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 cursor-pointer"
+                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 cursor-pointer"
+                aria-label="Close modal"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
 
-            <div className="flex-1 overflow-y-auto p-5 space-y-4">
-              <div>
-                <label className="mb-1 block text-xs font-medium text-slate-600">
-                  Coupon Code *
-                </label>
-                <Input
-                  required
-                  value={couponCode}
-                  onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
-                  placeholder="WELCOME10"
-                  className="font-mono uppercase"
-                />
+            <div className="flex-1 overflow-y-auto p-6 space-y-5">
+              {/* Code & Discount */}
+              <div className="rounded-xl border border-slate-200/80 bg-slate-50/60 p-4 space-y-4">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                  Code & Discount
+                </p>
+                <div className="grid gap-3.5 sm:grid-cols-2">
+                  <div>
+                    <label className="mb-1 block text-xs font-medium text-slate-600">
+                      Coupon Code *
+                    </label>
+                    <Input
+                      required
+                      value={couponCode}
+                      onChange={(e) =>
+                        setCouponCode(e.target.value.toUpperCase())
+                      }
+                      placeholder="WELCOME10"
+                      className="bg-white font-mono uppercase"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-medium text-slate-600">
+                      Description
+                    </label>
+                    <Input
+                      value={couponDesc}
+                      onChange={(e) => setCouponDesc(e.target.value)}
+                      placeholder="10% off welcome discount"
+                      className="bg-white"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-medium text-slate-600">
+                      Discount Type *
+                    </label>
+                    <select
+                      value={couponType}
+                      onChange={(e) =>
+                        setCouponType(e.target.value as DiscountType)
+                      }
+                      className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm"
+                    >
+                      <option value="PERCENTAGE">Percentage (%)</option>
+                      <option value="FIXED_AMOUNT">Fixed Amount (ETB)</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-medium text-slate-600">
+                      Discount Value *
+                    </label>
+                    <Input
+                      required
+                      type="number"
+                      step="0.01"
+                      min="0.01"
+                      value={couponValue}
+                      onChange={(e) => setCouponValue(e.target.value)}
+                      placeholder={couponType === "PERCENTAGE" ? "10" : "1500"}
+                      className="bg-white"
+                    />
+                  </div>
+                </div>
               </div>
-              <div>
-                <label className="mb-1 block text-xs font-medium text-slate-600">
-                  Description
-                </label>
-                <Input
-                  value={couponDesc}
-                  onChange={(e) => setCouponDesc(e.target.value)}
-                  placeholder="10% off welcome discount"
-                />
-              </div>
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div>
-                  <label className="mb-1 block text-xs font-medium text-slate-600">
-                    Discount Type *
-                  </label>
-                  <select
-                    value={couponType}
-                    onChange={(e) =>
-                      setCouponType(e.target.value as DiscountType)
-                    }
-                    className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm"
-                  >
-                    <option value="PERCENTAGE">Percentage (%)</option>
-                    <option value="FIXED_AMOUNT">Fixed Amount (ETB)</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="mb-1 block text-xs font-medium text-slate-600">
-                    Discount Value *
-                  </label>
-                  <Input
-                    required
-                    type="number"
-                    step="0.01"
-                    min="0.01"
-                    value={couponValue}
-                    onChange={(e) => setCouponValue(e.target.value)}
-                    placeholder={couponType === "PERCENTAGE" ? "10" : "1500"}
-                  />
-                </div>
-                <div>
-                  <label className="mb-1 block text-xs font-medium text-slate-600">
-                    Minimum Order (ETB)
-                  </label>
-                  <Input
-                    type="number"
-                    step="0.01"
-                    value={couponMinOrder}
-                    onChange={(e) => setCouponMinOrder(e.target.value)}
-                    placeholder="Optional"
-                  />
-                </div>
-                <div>
-                  <label className="mb-1 block text-xs font-medium text-slate-600">
-                    Maximum Discount (ETB)
-                  </label>
-                  <Input
-                    type="number"
-                    step="0.01"
-                    value={couponMaxDiscount}
-                    onChange={(e) => setCouponMaxDiscount(e.target.value)}
-                    placeholder="Optional"
-                  />
-                </div>
-                <div>
-                  <label className="mb-1 block text-xs font-medium text-slate-600">
-                    Total Usage Limit
-                  </label>
-                  <Input
-                    type="number"
-                    min="1"
-                    value={couponUsageLimit}
-                    onChange={(e) => setCouponUsageLimit(e.target.value)}
-                    placeholder="Unlimited"
-                  />
-                </div>
-                <div>
-                  <label className="mb-1 block text-xs font-medium text-slate-600">
-                    Limit Per User
-                  </label>
-                  <Input
-                    type="number"
-                    min="1"
-                    value={couponPerUserLimit}
-                    onChange={(e) => setCouponPerUserLimit(e.target.value)}
-                    placeholder="Unlimited"
-                  />
-                </div>
-                <div>
-                  <label className="mb-1 block text-xs font-medium text-slate-600">
-                    Starts At
-                  </label>
-                  <Input
-                    type="datetime-local"
-                    value={couponStartsAt}
-                    onChange={(e) => setCouponStartsAt(e.target.value)}
-                  />
-                </div>
-                <div>
-                  <label className="mb-1 block text-xs font-medium text-slate-600">
-                    Expires At
-                  </label>
-                  <Input
-                    type="datetime-local"
-                    value={couponExpiresAt}
-                    onChange={(e) => setCouponExpiresAt(e.target.value)}
-                  />
+
+              {/* Limits & Schedule */}
+              <div className="rounded-xl border border-slate-200/80 bg-slate-50/60 p-4 space-y-4">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                  Limits & Schedule (Optional)
+                </p>
+                <div className="grid gap-3.5 sm:grid-cols-2">
+                  <div>
+                    <label className="mb-1 block text-xs font-medium text-slate-600">
+                      Minimum Order (ETB)
+                    </label>
+                    <Input
+                      type="number"
+                      step="0.01"
+                      value={couponMinOrder}
+                      onChange={(e) => setCouponMinOrder(e.target.value)}
+                      placeholder="No minimum"
+                      className="bg-white"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-medium text-slate-600">
+                      Maximum Discount (ETB)
+                    </label>
+                    <Input
+                      type="number"
+                      step="0.01"
+                      value={couponMaxDiscount}
+                      onChange={(e) => setCouponMaxDiscount(e.target.value)}
+                      placeholder="No cap"
+                      className="bg-white"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-medium text-slate-600">
+                      Total Usage Limit
+                    </label>
+                    <Input
+                      type="number"
+                      min="1"
+                      value={couponUsageLimit}
+                      onChange={(e) => setCouponUsageLimit(e.target.value)}
+                      placeholder="Unlimited"
+                      className="bg-white"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-medium text-slate-600">
+                      Limit Per User
+                    </label>
+                    <Input
+                      type="number"
+                      min="1"
+                      value={couponPerUserLimit}
+                      onChange={(e) => setCouponPerUserLimit(e.target.value)}
+                      placeholder="Unlimited"
+                      className="bg-white"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-medium text-slate-600">
+                      Starts At
+                    </label>
+                    <Input
+                      type="datetime-local"
+                      value={couponStartsAt}
+                      onChange={(e) => setCouponStartsAt(e.target.value)}
+                      className="bg-white"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-medium text-slate-600">
+                      Expires At
+                    </label>
+                    <Input
+                      type="datetime-local"
+                      value={couponExpiresAt}
+                      onChange={(e) => setCouponExpiresAt(e.target.value)}
+                      className="bg-white"
+                    />
+                  </div>
                 </div>
               </div>
             </div>
 
-            <div className="flex items-center justify-end gap-2 border-t border-slate-200 bg-slate-50 px-5 py-3.5">
+            <div className="flex items-center justify-end gap-2.5 border-t border-slate-200 bg-slate-50 px-6 py-4">
               <Button
                 type="button"
                 variant="outline"
+                disabled={isSubmitting}
                 onClick={() => setShowCouponModal(false)}
               >
                 Cancel
@@ -634,139 +669,193 @@ export default function AdminPromotionsPage() {
         </div>
       )}
 
-      {/* New Promotion Drawer */}
+      {/* New Promotion Centered Modal */}
       {showPromoModal && (
-        <div className="fixed inset-0 z-50 flex justify-end">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6">
           <div
-            className="fixed inset-0 bg-slate-950/45 backdrop-blur-[2px]"
+            className="fixed inset-0 bg-slate-950/50 backdrop-blur-xs"
             onClick={() => !isSubmitting && setShowPromoModal(false)}
             aria-hidden="true"
           />
           <form
             onSubmit={handleCreatePromotion}
-            className="relative z-10 flex h-full w-full max-w-lg flex-col bg-white shadow-2xl"
+            className="relative z-10 flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
           >
-            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
-              <h2 className="text-base font-bold text-slate-950">
-                New Promotion Campaign
-              </h2>
+            <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
+              <div>
+                <h2 className="text-base font-bold text-slate-950">
+                  Create Promotion Campaign
+                </h2>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Automatically applies discounts to selected active products
+                </p>
+              </div>
               <button
                 type="button"
+                disabled={isSubmitting}
                 onClick={() => setShowPromoModal(false)}
-                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 cursor-pointer"
+                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 cursor-pointer"
+                aria-label="Close modal"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
 
-            <div className="flex-1 overflow-y-auto p-5 space-y-4">
-              <div>
-                <label className="mb-1 block text-xs font-medium text-slate-600">
-                  Campaign Name *
-                </label>
-                <Input
-                  required
-                  value={promoName}
-                  onChange={(e) => setPromoName(e.target.value)}
-                  placeholder="Holiday Flagship Sale"
-                />
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-medium text-slate-600">
-                  Description
-                </label>
-                <Input
-                  value={promoDesc}
-                  onChange={(e) => setPromoDesc(e.target.value)}
-                  placeholder="Limited-time price drop on selected phones"
-                />
-              </div>
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div>
-                  <label className="mb-1 block text-xs font-medium text-slate-600">
-                    Discount Type *
-                  </label>
-                  <select
-                    value={promoType}
-                    onChange={(e) =>
-                      setPromoType(e.target.value as DiscountType)
-                    }
-                    className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm"
-                  >
-                    <option value="PERCENTAGE">Percentage (%)</option>
-                    <option value="FIXED_AMOUNT">Fixed Amount (ETB)</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="mb-1 block text-xs font-medium text-slate-600">
-                    Discount Value *
-                  </label>
-                  <Input
-                    required
-                    type="number"
-                    step="0.01"
-                    min="0.01"
-                    value={promoValue}
-                    onChange={(e) => setPromoValue(e.target.value)}
-                    placeholder={promoType === "PERCENTAGE" ? "15" : "3000"}
-                  />
-                </div>
-                <div>
-                  <label className="mb-1 block text-xs font-medium text-slate-600">
-                    Starts At *
-                  </label>
-                  <Input
-                    required
-                    type="datetime-local"
-                    value={promoStartsAt}
-                    onChange={(e) => setPromoStartsAt(e.target.value)}
-                  />
-                </div>
-                <div>
-                  <label className="mb-1 block text-xs font-medium text-slate-600">
-                    Expires At *
-                  </label>
-                  <Input
-                    required
-                    type="datetime-local"
-                    value={promoExpiresAt}
-                    onChange={(e) => setPromoExpiresAt(e.target.value)}
-                  />
+            <div className="flex-1 overflow-y-auto p-6 space-y-5">
+              <div className="rounded-xl border border-slate-200/80 bg-slate-50/60 p-4 space-y-4">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                  Campaign Details & Schedule
+                </p>
+                <div className="grid gap-3.5 sm:grid-cols-2">
+                  <div>
+                    <label className="mb-1 block text-xs font-medium text-slate-600">
+                      Campaign Name *
+                    </label>
+                    <Input
+                      required
+                      value={promoName}
+                      onChange={(e) => setPromoName(e.target.value)}
+                      placeholder="Holiday Flagship Sale"
+                      className="bg-white"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-medium text-slate-600">
+                      Description
+                    </label>
+                    <Input
+                      value={promoDesc}
+                      onChange={(e) => setPromoDesc(e.target.value)}
+                      placeholder="Limited-time price drop"
+                      className="bg-white"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-medium text-slate-600">
+                      Discount Type *
+                    </label>
+                    <select
+                      value={promoType}
+                      onChange={(e) =>
+                        setPromoType(e.target.value as DiscountType)
+                      }
+                      className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm"
+                    >
+                      <option value="PERCENTAGE">Percentage (%)</option>
+                      <option value="FIXED_AMOUNT">Fixed Amount (ETB)</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-medium text-slate-600">
+                      Discount Value *
+                    </label>
+                    <Input
+                      required
+                      type="number"
+                      step="0.01"
+                      min="0.01"
+                      value={promoValue}
+                      onChange={(e) => setPromoValue(e.target.value)}
+                      placeholder={promoType === "PERCENTAGE" ? "15" : "3000"}
+                      className="bg-white"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-medium text-slate-600">
+                      Starts At *
+                    </label>
+                    <Input
+                      required
+                      type="datetime-local"
+                      value={promoStartsAt}
+                      onChange={(e) => setPromoStartsAt(e.target.value)}
+                      className="bg-white"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-medium text-slate-600">
+                      Expires At *
+                    </label>
+                    <Input
+                      required
+                      type="datetime-local"
+                      value={promoExpiresAt}
+                      onChange={(e) => setPromoExpiresAt(e.target.value)}
+                      className="bg-white"
+                    />
+                  </div>
                 </div>
               </div>
 
-              <div>
-                <label className="mb-1.5 block text-xs font-medium text-slate-600">
-                  Eligible Active Products ({promoProductIds.length} selected)
-                </label>
-                <div className="max-h-48 overflow-y-auto rounded-xl border border-slate-200 divide-y divide-slate-100">
-                  {products.map((p) => {
-                    const checked = promoProductIds.includes(p.productId);
-                    return (
-                      <label
-                        key={p.productId}
-                        className="flex items-center gap-2.5 px-3 py-2 text-xs hover:bg-slate-50 cursor-pointer"
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <label className="text-xs font-semibold text-slate-700">
+                    Eligible Active Products ({promoProductIds.length} of{" "}
+                    {products.length} selected)
+                  </label>
+                  {products.length > 0 && (
+                    <div className="flex items-center gap-2 text-xs">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setPromoProductIds(products.map((p) => p.productId))
+                        }
+                        className="font-medium text-blue-600 hover:underline cursor-pointer"
                       >
-                        <input
-                          type="checkbox"
-                          checked={checked}
-                          onChange={() => togglePromoProduct(p.productId)}
-                        />
-                        <span className="font-medium text-slate-900">
-                          {p.name}
-                        </span>
-                        <span className="text-slate-400">({p.brand.name})</span>
-                      </label>
-                    );
-                  })}
+                        Select all
+                      </button>
+                      <span className="text-slate-300">|</span>
+                      <button
+                        type="button"
+                        onClick={() => setPromoProductIds([])}
+                        className="font-medium text-slate-500 hover:underline cursor-pointer"
+                      >
+                        Clear
+                      </button>
+                    </div>
+                  )}
                 </div>
+
+                {products.length === 0 ? (
+                  <p className="rounded-xl border border-dashed border-slate-200 p-4 text-xs text-slate-500 text-center">
+                    No active products found. Publish a product first to attach
+                    it to a promotion.
+                  </p>
+                ) : (
+                  <div className="max-h-48 overflow-y-auto rounded-xl border border-slate-200 divide-y divide-slate-100">
+                    {products.map((p) => {
+                      const checked = promoProductIds.includes(p.productId);
+                      return (
+                        <label
+                          key={p.productId}
+                          className="flex items-center justify-between gap-2.5 px-3.5 py-2.5 text-xs hover:bg-slate-50 cursor-pointer"
+                        >
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              onChange={() => togglePromoProduct(p.productId)}
+                            />
+                            <span className="font-medium text-slate-900 truncate">
+                              {p.name}
+                            </span>
+                          </div>
+                          <span className="text-slate-400 shrink-0">
+                            {p.brand.name}
+                          </span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
             </div>
 
-            <div className="flex items-center justify-end gap-2 border-t border-slate-200 bg-slate-50 px-5 py-3.5">
+            <div className="flex items-center justify-end gap-2.5 border-t border-slate-200 bg-slate-50 px-6 py-4">
               <Button
                 type="button"
                 variant="outline"
+                disabled={isSubmitting}
                 onClick={() => setShowPromoModal(false)}
               >
                 Cancel
