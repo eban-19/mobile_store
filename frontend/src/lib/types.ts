@@ -718,3 +718,78 @@ export interface StockTransfer {
     }>;
   }>;
 }
+
+export type ReturnStatus =
+  | "REQUESTED"
+  | "APPROVED"
+  | "REJECTED"
+  | "RECEIVED"
+  | "REFUNDED"
+  | "CLOSED";
+
+export interface ReturnRequestItem {
+  returnItemId: string;
+  returnId: string;
+  orderItemId: string;
+  orderItemDeviceId: string | null;
+  quantity: number;
+  condition: string | null;
+  refundAmount: string | null;
+  inspectionNote: string | null;
+  orderItem: {
+    orderItemId: string;
+    variantId: string | null;
+    productName: string;
+    sku: string;
+    quantity: number;
+    lineTotal: string;
+  };
+  orderItemDevice?: {
+    device: {
+      deviceId: string;
+      imei1: string;
+      status: string;
+    };
+  } | null;
+}
+
+export interface ReturnRequest {
+  returnId: string;
+  orderId: string;
+  userId: string | null;
+  returnNumber: string;
+  reason: string;
+  description: string | null;
+  status: ReturnStatus;
+  requestedAt: string;
+  reviewedAt: string | null;
+  order: {
+    orderId: string;
+    orderNumber: string;
+    orderStatus: OrderStatus;
+    paymentStatus: OrderPaymentStatus;
+    totalAmount: string;
+    customerName: string;
+    customerPhone: string;
+    fulfillment?: {
+      locationId: string;
+      fulfillmentType: "DELIVERY" | "PICKUP";
+      location?: { locationId: string; name: string };
+    } | null;
+  };
+  user?: {
+    userId: string;
+    firstName: string;
+    lastName: string;
+    phone: string;
+  } | null;
+  items: ReturnRequestItem[];
+}
+
+export interface AdminReturnCounts {
+  requested: number;
+  approved: number;
+  received: number;
+  refunded: number;
+  total: number;
+}

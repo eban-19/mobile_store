@@ -5,6 +5,7 @@ import type {
   AdminCustomer,
   AdminCustomerDetail,
   AdminInventoryItem,
+  AdminReturnCounts,
   AdminReviewCounts,
   AdminReviewItem,
   ApiResponse,
@@ -27,6 +28,8 @@ import type {
   ProductReviewSummary,
   ProductSpecification,
   ProductVariantDetail,
+  ReturnRequest,
+  ReturnStatus,
   ReviewEligibility,
   ReviewStatus,
   SerializedDevice,
@@ -319,6 +322,24 @@ export const ordersApi = {
     apiRequest<Order>(`/api/orders/${encodeURIComponent(orderNumber)}/cancel`, {
       method: "POST",
       body: JSON.stringify(reason ? { reason } : {}),
+    }),
+};
+
+export const returnsApi = {
+  listMine: () => apiRequest<ReturnRequest[]>("/api/returns"),
+  create: (body: {
+    orderNumber: string;
+    reason: string;
+    description?: string | null;
+    items: Array<{
+      orderItemId: string;
+      quantity: number;
+      orderItemDeviceId?: string;
+    }>;
+  }) =>
+    apiRequest<ReturnRequest>("/api/returns", {
+      method: "POST",
+      body: JSON.stringify(body),
     }),
 };
 
@@ -921,4 +942,34 @@ export const adminApi = {
         method: "DELETE",
       }
     ),
+
+  // Returns & Refunds
+  listReturns: (params: {
+    page?: number;
+    limit?: number;
+    status?: ReturnStatus | "";
+    search?: string;
+  } = {}) =>
+    apiRequest<{
+      returns: ReturnRequest[];
+      counts: AdminReturnCounts;
+    }>(`/api/admin/returns${buildQuery(params)}`) as Promise<
+      ApiResponse<{
+        returns: ReturnRequest[];
+        counts: AdminReturnCounts;
+      }> & { pagination: PaginationMeta }
+    >,
+  updateReturnStatus: (
+    returnId: string,
+    body: {
+      status: "APPROVED" | "REJECTED" | "RECEIVED" | "REFUNDED" | "CLOSED";
+      condition?: string | null;
+      inspectionNote?: string | null;
+      restockItems?: boolean;
+    }
+  ) =>
+    apiRequest<ReturnRequest>(`/api/admin/returns/${returnId}/status`, {
+      method: "PATCH",
+      body: JSON.stringify(body),
+    }),
 };

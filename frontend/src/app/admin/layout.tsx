@@ -1,6 +1,6 @@
 "use client";
 
-import React, { Suspense, useState } from "react";
+import React, { Suspense, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -11,6 +11,7 @@ import {
   MessageSquare,
   Package,
   Percent,
+  RotateCcw,
   ShoppingCart,
   Sparkles,
   Store,
@@ -28,6 +29,7 @@ const NAV_ITEMS = [
   { href: "/admin/catalog", label: "Catalog & Attributes", icon: Tags },
   { href: "/admin/inventory", label: "Inventory & Branches", icon: Boxes },
   { href: "/admin/orders", label: "Orders", icon: ShoppingCart },
+  { href: "/admin/returns", label: "Returns & Refunds", icon: RotateCcw },
   { href: "/admin/customers", label: "Customers", icon: Users },
   { href: "/admin/reviews", label: "Reviews", icon: MessageSquare },
   { href: "/admin/promotions", label: "Coupons & Promos", icon: Percent },
@@ -42,6 +44,22 @@ function AdminLayoutInner({
   const pathname = usePathname();
   const { user, isLoading, isAdmin, logout } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const profileMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!profileMenuOpen) return;
+    const handleClickOutside = (event: MouseEvent) => {
+      if (
+        profileMenuRef.current &&
+        !profileMenuRef.current.contains(event.target as Node)
+      ) {
+        setProfileMenuOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, [profileMenuOpen]);
 
   if (isLoading) {
     return (
@@ -162,31 +180,14 @@ function AdminLayoutInner({
           </div>
         </div>
 
-        <div className="p-4 border-t border-slate-100 space-y-3 bg-slate-50/50">
-          <div className="px-2 py-1">
-            <p className="text-xs font-semibold text-slate-900 truncate">
-              {user.firstName} {user.lastName}
-            </p>
-            <p className="text-[11px] text-slate-500 truncate">{user.email}</p>
-          </div>
-
-          <div className="space-y-1">
-            <Link
-              href="/"
-              className="flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium text-slate-600 hover:bg-white hover:text-slate-950 hover:shadow-2xs transition-all"
-            >
-              <Store className="h-3.5 w-3.5" />
-              View Live Storefront
-            </Link>
-            <button
-              type="button"
-              onClick={() => void logout()}
-              className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
-            >
-              <LogOut className="h-3.5 w-3.5" />
-              Log out
-            </button>
-          </div>
+        <div className="p-4 border-t border-slate-100 bg-slate-50/50">
+          <Link
+            href="/"
+            className="flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium text-slate-600 hover:bg-white hover:text-slate-950 hover:shadow-2xs transition-all"
+          >
+            <Store className="h-3.5 w-3.5" />
+            View Live Storefront
+          </Link>
         </div>
       </aside>
 
@@ -207,7 +208,7 @@ function AdminLayoutInner({
             </span>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2.5">
             <Link
               href="/"
               className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 transition-colors"
@@ -215,6 +216,49 @@ function AdminLayoutInner({
               <Store className="h-3.5 w-3.5 text-blue-600" />
               <span className="hidden sm:inline">Storefront</span>
             </Link>
+
+            {/* Admin Profile Avatar Dropdown */}
+            <div ref={profileMenuRef} className="relative">
+              <button
+                type="button"
+                onClick={() => setProfileMenuOpen((v) => !v)}
+                aria-label="Admin account menu"
+                aria-expanded={profileMenuOpen}
+                className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-950 text-xs font-bold text-white shadow-xs ring-2 ring-white hover:bg-blue-600 transition-colors cursor-pointer"
+              >
+                {(
+                  user.firstName?.[0] ||
+                  user.email?.[0] ||
+                  "A"
+                ).toUpperCase()}
+              </button>
+
+              {profileMenuOpen && (
+                <div className="absolute right-0 mt-2 w-64 rounded-2xl border border-slate-200/90 bg-white p-2 shadow-xl z-50">
+                  <div className="px-3 py-2.5 border-b border-slate-100">
+                    <p className="text-sm font-semibold text-slate-950 truncate">
+                      {user.firstName} {user.lastName}
+                    </p>
+                    <p className="text-xs text-slate-500 truncate mt-0.5">
+                      {user.email || user.phone}
+                    </p>
+                  </div>
+                  <div className="pt-1.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setProfileMenuOpen(false);
+                        void logout();
+                      }}
+                      className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
+                    >
+                      <LogOut className="h-3.5 w-3.5" />
+                      Log out
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
         </header>
 
