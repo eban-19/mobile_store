@@ -1,6 +1,7 @@
 import type {
   Address,
   AdminAttribute,
+  AdminCoupon,
   AdminCustomer,
   AdminCustomerDetail,
   AdminInventoryItem,
@@ -12,7 +13,9 @@ import type {
   Category,
   CategoryAttributeConfig,
   CheckoutResponse,
+  CouponValidationPreview,
   CustomerAccountStatus,
+  DiscountType,
   InventoryMovement,
   Order,
   PaginationMeta,
@@ -28,6 +31,7 @@ import type {
   ReviewStatus,
   SerializedDevice,
   StoreLocation,
+  StorePromotion,
   StorefrontSettings,
   UserSummary,
   Wishlist,
@@ -127,6 +131,15 @@ export const catalogApi = {
 
 export const storefrontApi = {
   get: () => apiRequest<StorefrontSettings>("/api/storefront"),
+};
+
+export const promotionsApi = {
+  getActive: () => apiRequest<StorePromotion[]>("/api/promotions/active"),
+  validateCoupon: (code: string) =>
+    apiRequest<CouponValidationPreview>("/api/promotions/coupons/validate", {
+      method: "POST",
+      body: JSON.stringify({ code }),
+    }),
 };
 
 export const reviewsApi = {
@@ -276,6 +289,7 @@ export const checkoutApi = {
     customerPhone: string;
     customerEmail?: string | null;
     customerNote?: string | null;
+    couponCode?: string | null;
     addressId?: string;
     address?: {
       recipientName: string;
@@ -797,4 +811,67 @@ export const adminApi = {
     apiRequest<{ reviewId: string }>(`/api/admin/reviews/${reviewId}`, {
       method: "DELETE",
     }),
+
+  // Coupons & Promotions
+  listCoupons: () =>
+    apiRequest<AdminCoupon[]>("/api/admin/promotions/coupons"),
+  createCoupon: (body: {
+    code: string;
+    description?: string | null;
+    discountType: DiscountType;
+    discountValue: number;
+    minimumOrderAmount?: number | null;
+    maximumDiscount?: number | null;
+    usageLimit?: number | null;
+    usageLimitPerUser?: number | null;
+    startsAt?: string | null;
+    expiresAt?: string | null;
+    isActive?: boolean;
+  }) =>
+    apiRequest<AdminCoupon>("/api/admin/promotions/coupons", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  updateCouponStatus: (couponId: string, isActive: boolean) =>
+    apiRequest<AdminCoupon>(`/api/admin/promotions/coupons/${couponId}/status`, {
+      method: "PATCH",
+      body: JSON.stringify({ isActive }),
+    }),
+  deleteCoupon: (couponId: string) =>
+    apiRequest<{ couponId: string }>(
+      `/api/admin/promotions/coupons/${couponId}`,
+      {
+        method: "DELETE",
+      }
+    ),
+  listPromotions: () => apiRequest<StorePromotion[]>("/api/admin/promotions"),
+  createPromotion: (body: {
+    name: string;
+    description?: string | null;
+    discountType: DiscountType;
+    discountValue: number;
+    startsAt: string;
+    expiresAt: string;
+    isActive?: boolean;
+    productIds: string[];
+  }) =>
+    apiRequest<StorePromotion>("/api/admin/promotions", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  updatePromotion: (
+    promotionId: string,
+    body: { isActive?: boolean; productIds?: string[] }
+  ) =>
+    apiRequest<StorePromotion>(`/api/admin/promotions/${promotionId}`, {
+      method: "PATCH",
+      body: JSON.stringify(body),
+    }),
+  deletePromotion: (promotionId: string) =>
+    apiRequest<{ promotionId: string }>(
+      `/api/admin/promotions/${promotionId}`,
+      {
+        method: "DELETE",
+      }
+    ),
 };

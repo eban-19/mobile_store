@@ -617,3 +617,57 @@ export interface Wishlist {
   name: string;
   items: WishlistItem[];
 }
+
+export type DiscountType = "PERCENTAGE" | "FIXED_AMOUNT";
+
+export interface AdminCoupon {
+  couponId: string;
+  code: string;
+  description: string | null;
+  discountType: DiscountType;
+  discountValue: string;
+  minimumOrderAmount: string | null;
+  maximumDiscount: string | null;
+  usageLimit: number | null;
+  usageLimitPerUser: number | null;
+  startsAt: string | null;
+  expiresAt: string | null;
+  isActive: boolean;
+  createdAt: string;
+  _count?: {
+    usages: number;
+  };
+}
+
+export interface CouponValidationPreview {
+  code: string;
+  description: string | null;
+  discountType: DiscountType;
+  discountValue: string;
+  subtotal: string;
+  promotionDiscount: string;
+  couponDiscount: string;
+  totalDiscount: string;
+  finalTotal: string;
+}
+
+export interface StorePromotion {
+  promotionId: string;
+  name: string;
+  description: string | null;
+  discountType: DiscountType;
+  discountValue: string;
+  startsAt: string;
+  expiresAt: string;
+  isActive: boolean;
+  createdAt: string;
+  products: Array<{
+    promotionId: string;
+    productId: string;
+    product: {
+      productId: string;
+      name: string;
+      slug?: string;
+    };
+  }>;
+}

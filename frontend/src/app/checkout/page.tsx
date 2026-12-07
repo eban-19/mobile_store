@@ -8,12 +8,25 @@ import {
   CreditCard,
   MapPin,
   Store,
+  Tag,
   Truck,
+  X,
 } from "lucide-react";
 import { useAuth } from "@/components/providers/auth-provider";
 import { useCart } from "@/components/providers/cart-provider";
-import { accountApi, ApiError, catalogApi, checkoutApi } from "@/lib/api";
-import type { Address, CheckoutResponse, StoreLocation } from "@/lib/types";
+import {
+  accountApi,
+  ApiError,
+  catalogApi,
+  checkoutApi,
+  promotionsApi,
+} from "@/lib/api";
+import type {
+  Address,
+  CheckoutResponse,
+  CouponValidationPreview,
+  StoreLocation,
+} from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { formatPrice } from "@/lib/utils";
@@ -45,6 +58,11 @@ export default function CheckoutPage() {
   const [specificAddress, setSpecificAddress] = useState("");
 
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [couponInput, setCouponInput] = useState("");
+  const [appliedCoupon, setAppliedCoupon] =
+    useState<CouponValidationPreview | null>(null);
+  const [couponError, setCouponError] = useState<string | null>(null);
+  const [isApplyingCoupon, setIsApplyingCoupon] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [confirmedOrder, setConfirmedOrder] =
     useState<CheckoutResponse | null>(null);
@@ -91,6 +109,25 @@ export default function CheckoutPage() {
     }
   }, [fulfillmentType, paymentMethod]);
 
+  const handleApplyCoupon = async () => {
+    const code = couponInput.trim().toUpperCase();
+    if (!code) return;
+    setIsApplyingCoupon(true);
+    setCouponError(null);
+    try {
+      const res = await promotionsApi.validateCoupon(code);
+      setAppliedCoupon(res.data);
+      setCouponInput(res.data.code);
+    } catch (error) {
+      setAppliedCoupon(null);
+      setCouponError(
+        error instanceof ApiError ? error.message : "Invalid coupon code."
+      );
+    } finally {
+      setIsApplyingCoupon(false);
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSubmitting(true);
@@ -113,6 +150,7 @@ export default function CheckoutPage() {
         customerPhone: customerPhone.trim(),
         customerEmail: customerEmail.trim() || null,
         customerNote: customerNote.trim() || null,
+        ...(appliedCoupon ? { couponCode: appliedCoupon.code } : {}),
         ...(useSavedAddress ? { addressId: selectedAddressId } : {}),
         ...(fulfillmentType === "DELIVERY" && !useSavedAddress
           ? {
@@ -483,6 +521,57 @@ export default function CheckoutPage() {
               ))}
             </div>
 
+            <div className="border-t border-slate-200 pt-3 space-y-2.5">
+              {appliedCoupon ? (
+                <div className="flex items-center justify-between rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs">
+                  <div className="flex items-center gap-1.5 font-medium text-emerald-800">
+                    <Tag className="h-3.5 w-3.5" />
+                    <span>
+                      Coupon <strong className="font-mono">{appliedCoupon.code}</strong>{" "}
+                      applied (-{formatPrice(appliedCoupon.couponDiscount)})
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAppliedCoupon(null);
+                      setCouponInput("");
+                      setCouponError(null);
+                    }}
+                    className="text-emerald-700 hover:text-emerald-950 cursor-pointer"
+                    aria-label="Remove coupon"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              ) : (
+                <div className="space-y-1.5">
+                  <div className="flex gap-2">
+                    <Input
+                      value={couponInput}
+                      onChange={(e) =>
+                        setCouponInput(e.target.value.toUpperCase())
+                      }
+                      placeholder="Promo / Coupon code"
+                      className="h-9 text-xs font-mono uppercase"
+                    />
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      disabled={isApplyingCoupon || !couponInput.trim()}
+                      onClick={() => void handleApplyCoupon()}
+                    >
+                      {isApplyingCoupon ? "Applying..." : "Apply"}
+                    </Button>
+                  </div>
+                  {couponError && (
+                    <p className="text-xs text-rose-600">{couponError}</p>
+                  )}
+                </div>
+              )}
+            </div>
+
             <div className="border-t border-slate-200 pt-3 space-y-2 text-sm">
               <div className="flex justify-between text-slate-600">
                 <span>Subtotal</span>
@@ -490,10 +579,22 @@ export default function CheckoutPage() {
                   {formatPrice(cart.summary.subtotal)}
                 </span>
               </div>
+              {appliedCoupon && Number(appliedCoupon.totalDiscount) > 0 && (
+                <div className="flex justify-between text-emerald-700 font-medium">
+                  <span>Discount ({appliedCoupon.code})</span>
+                  <span className="font-mono">
+                    -{formatPrice(appliedCoupon.totalDiscount)}
+                  </span>
+                </div>
+              )}
               <div className="flex justify-between text-base font-bold text-slate-950">
                 <span>Total</span>
                 <span className="font-mono">
-                  {formatPrice(cart.summary.subtotal)}
+                  {formatPrice(
+                    appliedCoupon
+                      ? appliedCoupon.finalTotal
+                      : cart.summary.subtotal
+                  )}
                 </span>
               </div>
             </div>

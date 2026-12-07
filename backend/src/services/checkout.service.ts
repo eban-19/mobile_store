@@ -7,6 +7,10 @@ import {
     assertChapaConfigured,
     initializeChapaTransaction,
 } from "./chapa.service.js";
+import {
+    computePromotionUnitDiscountCents,
+    evaluateCouponInTx,
+} from "./coupons.service.js";
 import type { CheckoutInput } from "../validators/checkout.validator.js";
 import type { CartActor } from "./cart.service.js";
 
@@ -223,8 +227,31 @@ export const createCheckoutOrder = async (
             }
         }
 
-        // 4. Validate purchasability and compute order totals.
+        // 4. Validate purchasability, apply active promotions + optional coupon, and compute totals.
+        const productIds = Array.from(
+            new Set(cart.items.map((item) => item.variant.product.productId))
+        );
+
+        const activePromotions = await tx.promotion.findMany({
+            where: {
+                isActive: true,
+                startsAt: { lte: now },
+                expiresAt: { gte: now },
+                products: {
+                    some: {
+                        productId: { in: productIds },
+                    },
+                },
+            },
+            include: {
+                products: {
+                    select: { productId: true },
+                },
+            },
+        });
+
         let subtotalCents = 0;
+        let promoDiscountCents = 0;
 
         const preparedItems = cart.items.map((item) => {
             if (
@@ -239,8 +266,21 @@ export const createCheckoutOrder = async (
             }
 
             const unitPriceCents = Math.round(Number(item.variant.price) * 100);
-            const lineTotalCents = unitPriceCents * item.quantity;
-            subtotalCents += lineTotalCents;
+            const rawLineCents = unitPriceCents * item.quantity;
+            subtotalCents += rawLineCents;
+
+            const matchingPromos = activePromotions.filter((p) =>
+                p.products.some(
+                    (pp) => pp.productId === item.variant.product.productId
+                )
+            );
+            const unitPromoCents = computePromotionUnitDiscountCents(
+                unitPriceCents,
+                matchingPromos
+            );
+            const itemDiscountCents = unitPromoCents * item.quantity;
+            promoDiscountCents += itemDiscountCents;
+            const lineTotalCents = Math.max(0, rawLineCents - itemDiscountCents);
 
             const variantDescription =
                 item.variant.attributeValues.length > 0
@@ -261,14 +301,32 @@ export const createCheckoutOrder = async (
                     item.variant.product.inventoryTrackingType,
                 quantity: item.quantity,
                 unitPrice: formatCents(unitPriceCents),
+                discountAmount: formatCents(itemDiscountCents),
                 lineTotal: formatCents(lineTotalCents),
             };
         });
 
+        const afterPromoCents = Math.max(0, subtotalCents - promoDiscountCents);
+        const appliedCoupon = input.couponCode
+            ? await evaluateCouponInTx(
+                  tx,
+                  input.couponCode,
+                  afterPromoCents,
+                  actor.userId
+              )
+            : null;
+
+        const couponDiscountCents = appliedCoupon?.discountCents ?? 0;
+        const totalDiscountCents = promoDiscountCents + couponDiscountCents;
+        const totalAmountCents = Math.max(
+            0,
+            subtotalCents - totalDiscountCents
+        );
+
         const subtotal = formatCents(subtotalCents);
-        const discountAmount = "0.00";
+        const discountAmount = formatCents(totalDiscountCents);
         const deliveryFee = "0.00";
-        const totalAmount = subtotal;
+        const totalAmount = formatCents(totalAmountCents);
 
         const orderNumber = generateReferenceCode("ORD");
         const reservationNumber = generateReferenceCode("RES");
@@ -304,7 +362,7 @@ export const createCheckoutOrder = async (
                         sku: item.sku,
                         quantity: item.quantity,
                         unitPrice: item.unitPrice,
-                        discountAmount: "0.00",
+                        discountAmount: item.discountAmount,
                         lineTotal: item.lineTotal,
                     })),
                 },
@@ -345,6 +403,18 @@ export const createCheckoutOrder = async (
                 fulfillment: true,
             },
         });
+
+        if (appliedCoupon) {
+            await tx.couponUsage.create({
+                data: {
+                    couponId: appliedCoupon.coupon.couponId,
+                    orderId: order.orderId,
+                    userId: actor.userId ?? null,
+                    discountAmount: appliedCoupon.discountAmount,
+                    usedAt: now,
+                },
+            });
+        }
 
         // 6. Create InventoryReservation and reserve inventory at chosen location.
         const reservation = await tx.inventoryReservation.create({

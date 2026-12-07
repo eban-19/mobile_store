@@ -38,6 +38,17 @@ export const checkoutSchema = z
             .nullable()
             .optional(),
         customerNote: z.string().trim().max(2000).nullable().optional(),
+        couponCode: z.preprocess(
+            (v) => (typeof v === "string" && v.trim() === "" ? null : v),
+            z
+                .string()
+                .trim()
+                .min(1)
+                .max(100)
+                .transform((value) => value.toUpperCase())
+                .nullable()
+                .optional()
+        ),
         addressId: bigIntId("address").optional(),
         address: inlineAddressSchema.optional(),
         returnUrl: z.string().trim().url("Invalid return URL.").optional(),

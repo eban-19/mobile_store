@@ -10,6 +10,7 @@ import {
   Menu,
   MessageSquare,
   Package,
+  Percent,
   ShoppingCart,
   Sparkles,
   Store,
@@ -29,6 +30,7 @@ const NAV_ITEMS = [
   { href: "/admin/orders", label: "Orders", icon: ShoppingCart },
   { href: "/admin/customers", label: "Customers", icon: Users },
   { href: "/admin/reviews", label: "Reviews", icon: MessageSquare },
+  { href: "/admin/promotions", label: "Coupons & Promos", icon: Percent },
   { href: "/admin/storefront", label: "Storefront Hero", icon: Sparkles },
 ];
 
