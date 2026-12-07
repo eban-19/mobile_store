@@ -20,9 +20,11 @@ import {
     listAdminBrandsController,
     createBrandController,
     updateBrandController,
+    deleteBrandController,
     listAdminCategoriesController,
     createCategoryController,
     updateCategoryController,
+    deleteCategoryController,
 } from "../controllers/admin-catalog.controller.js";
 
 import {
@@ -63,6 +65,12 @@ router.patch(
     updateBrandController
 );
 
+router.delete(
+    "/brands/:brandId",
+    validate(brandIdParamSchema, "params"),
+    deleteBrandController
+);
+
 // Category management.
 router.get(
     "/categories",
@@ -81,6 +89,12 @@ router.patch(
     validate(categoryIdParamSchema, "params"),
     validate(updateCategorySchema, "body"),
     updateCategoryController
+);
+
+router.delete(
+    "/categories/:categoryId",
+    validate(categoryIdParamSchema, "params"),
+    deleteCategoryController
 );
 
 // Category-attribute configuration.

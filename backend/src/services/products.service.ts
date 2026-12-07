@@ -153,6 +153,26 @@ export const getProducts = async (query: ProductListQuery) => {
                         { displayOrder: "asc" },
                     ],
                 },
+
+                models3D: {
+                    where: {
+                        isActive: true,
+                    },
+                    orderBy: [
+                        { variantId: "asc" },
+                        { modelId: "asc" },
+                    ],
+                    select: {
+                        modelId: true,
+                        productId: true,
+                        variantId: true,
+                        modelUrl: true,
+                        format: true,
+                        posterImageUrl: true,
+                        isActive: true,
+                        createdAt: true,
+                    },
+                },
             },
         }),
 
@@ -787,6 +807,19 @@ export const getAdminProducts = async (query: AdminProductListQuery) => {
                         price: true,
                         compareAtPrice: true,
                         isActive: true,
+                        inventory: {
+                            where: {
+                                location: {
+                                    is: {
+                                        isActive: true,
+                                    },
+                                },
+                            },
+                            select: {
+                                quantity: true,
+                                reservedQuantity: true,
+                            },
+                        },
                     },
                 },
                 images: {
@@ -798,13 +831,43 @@ export const getAdminProducts = async (query: AdminProductListQuery) => {
                         { displayOrder: "asc" },
                     ],
                 },
+
+                models3D: {
+                    where: {
+                        isActive: true,
+                    },
+                    orderBy: [
+                        { variantId: "asc" },
+                        { modelId: "asc" },
+                    ],
+                    select: {
+                        modelId: true,
+                        productId: true,
+                        variantId: true,
+                        modelUrl: true,
+                        format: true,
+                        posterImageUrl: true,
+                        isActive: true,
+                        createdAt: true,
+                    },
+                },
             },
         }),
         prisma.product.count({ where }),
     ]);
 
     return {
-        products,
+        products: products.map((product) => ({
+            ...product,
+            variants: product.variants.map(({ inventory, ...variant }) => {
+                const availableQuantity = computeAvailableQuantity(inventory);
+                return {
+                    ...variant,
+                    availableQuantity,
+                    inStock: availableQuantity > 0,
+                };
+            }),
+        })),
         pagination: {
             page,
             limit,
@@ -923,7 +986,17 @@ export const getAdminProductById = async (productId: bigint) => {
         throw new AppError("Product not found.", 404);
     }
 
-    return product;
+    return {
+        ...product,
+        variants: product.variants.map(({ inventory, ...variant }) => {
+            const availableQuantity = computeAvailableQuantity(inventory);
+            return {
+                ...variant,
+                availableQuantity,
+                inStock: availableQuantity > 0,
+            };
+        }),
+    };
 };
 
 // Admin: Publish (DRAFT -> ACTIVE) or unpublish (ACTIVE -> DRAFT) a product.

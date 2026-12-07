@@ -4,9 +4,11 @@ import {
     getAdminBrands,
     createBrand,
     updateBrand,
+    deleteBrand,
     getAdminCategories,
     createCategory,
     updateCategory,
+    deleteCategory,
 } from "../services/admin-catalog.service.js";
 
 import { jsonSafe } from "../utils/json-serializer.js";
@@ -120,5 +122,38 @@ export const updateCategoryController: RequestHandler = async (
         success: true,
         message: "Category updated successfully.",
         data: jsonSafe(category),
+    });
+};
+
+// Delete a brand.
+export const deleteBrandController: RequestHandler = async (_req, res) => {
+    const { brandId } = res.locals.validatedParams as {
+        brandId: bigint;
+    };
+
+    const deleted = await deleteBrand(brandId);
+
+    res.status(200).json({
+        success: true,
+        message: "Brand deleted successfully.",
+        data: jsonSafe(deleted),
+    });
+};
+
+// Delete a category.
+export const deleteCategoryController: RequestHandler = async (
+    _req,
+    res
+) => {
+    const { categoryId } = res.locals.validatedParams as {
+        categoryId: bigint;
+    };
+
+    const deleted = await deleteCategory(categoryId);
+
+    res.status(200).json({
+        success: true,
+        message: "Category deleted successfully.",
+        data: jsonSafe(deleted),
     });
 };

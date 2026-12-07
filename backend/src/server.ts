@@ -16,6 +16,7 @@ import cartRoutes from "./routes/cart.routes.js";
 import checkoutRoutes from "./routes/checkout.routes.js";
 import paymentRoutes from "./routes/payments.routes.js";
 import orderRoutes from "./routes/orders.routes.js";
+import storefrontRoutes from "./routes/storefront.routes.js";
 import adminProductRoutes from "./routes/admin-product.routes.js";
 import adminAttributeRoutes from "./routes/admin-attributes.routes.js";
 import adminCatalogRoutes from "./routes/admin-catalog.routes.js";
@@ -23,6 +24,7 @@ import adminLocationRoutes from "./routes/admin-locations.routes.js";
 import adminInventoryRoutes from "./routes/admin-inventory.routes.js";
 import adminCustomerRoutes from "./routes/admin-customers.routes.js";
 import adminOrderRoutes from "./routes/admin-orders.routes.js";
+import adminStorefrontRoutes from "./routes/admin-storefront.routes.js";
 
 const app = express();
 
@@ -67,12 +69,14 @@ app.use("/api/cart", cartRoutes);
 app.use("/api/checkout", checkoutRoutes);
 app.use("/api/payments", paymentRoutes);
 app.use("/api/orders", orderRoutes);
+app.use("/api/storefront", storefrontRoutes);
 app.use("/api/admin/products", adminProductRoutes);
 app.use("/api/admin/attributes", adminAttributeRoutes);
 app.use("/api/admin/locations", adminLocationRoutes);
 app.use("/api/admin/inventory", adminInventoryRoutes);
 app.use("/api/admin/customers", adminCustomerRoutes);
 app.use("/api/admin/orders", adminOrderRoutes);
+app.use("/api/admin/storefront", adminStorefrontRoutes);
 app.use("/api/admin", adminCatalogRoutes);
 app.use(notFoundMiddleware);
 

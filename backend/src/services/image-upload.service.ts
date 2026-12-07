@@ -13,6 +13,7 @@ const allowedImageTypes = {
 interface UploadProductImageInput {
     buffer: Buffer;
     mimetype: string;
+    folder?: string;
 }
 
 interface UploadedProductImage {
@@ -21,12 +22,13 @@ interface UploadedProductImage {
 }
 
 const uploadToCloudinary = (
-    buffer: Buffer
+    buffer: Buffer,
+    folder: string
 ): Promise<UploadedProductImage> => {
     return new Promise((resolve, reject) => {
         const stream = cloudinary.uploader.upload_stream(
             {
-                folder: "mobile-store/products",
+                folder,
                 resource_type: "image",
                 allowed_formats: ["jpg", "png", "webp"],
                 unique_filename: true,
@@ -34,8 +36,32 @@ const uploadToCloudinary = (
             },
             (error, result) => {
                 if (error || !result) {
+                    console.error("Cloudinary image upload error:", error);
+
+                    const cloudinaryError = error as
+                        | { message?: string; http_code?: number }
+                        | undefined;
+                    const rawMessage = cloudinaryError?.message ?? "";
+
+                    if (
+                        rawMessage.toLowerCase().includes("file size too large") ||
+                        rawMessage.toLowerCase().includes("maximum is")
+                    ) {
+                        return reject(
+                            new AppError(
+                                `Image exceeds Cloudinary's file size limit: ${rawMessage}`,
+                                413
+                            )
+                        );
+                    }
+
                     return reject(
-                        new AppError("Image upload failed.", 502)
+                        new AppError(
+                            rawMessage
+                                ? `Image upload failed: ${rawMessage}`
+                                : "Image upload failed.",
+                            502
+                        )
                     );
                 }
 
@@ -66,16 +92,20 @@ export const uploadProductImage = async (
         );
     }
 
-    return uploadToCloudinary(input.buffer);
+    return uploadToCloudinary(
+        input.buffer,
+        input.folder ?? "mobile-store/products"
+    );
 };
 
 /**
  * Extracts a Cloudinary public ID from a stored image URL.
  * Only accepts URLs from this configured Cloudinary account
- * and the mobile-store/products folder.
+ * and the expected mobile-store folder prefix.
  */
 export const getCloudinaryPublicIdFromUrl = (
-    imageUrl: string
+    imageUrl: string,
+    allowedPrefix: string = "mobile-store/products/"
 ): string => {
     try {
         const url = new URL(imageUrl);
@@ -128,7 +158,7 @@ export const getCloudinaryPublicIdFromUrl = (
         const publicId = segments.join("/");
 
         if (
-            !publicId.startsWith("mobile-store/products/") ||
+            !publicId.startsWith(allowedPrefix) ||
             segments.some(
                 (segment) =>
                     !segment || segment === "." || segment === ".."

@@ -11,6 +11,7 @@ interface UploadedModel {
 interface UploadModelInput {
     buffer: Buffer;
     originalname: string;
+    folder?: string;
 }
 
 const validateModelFile = (
@@ -115,12 +116,13 @@ const validateModelFile = (
 
 const uploadToCloudinary = (
     buffer: Buffer,
-    format: "GLB" | "GLTF"
+    format: "GLB" | "GLTF",
+    folder: string
 ): Promise<UploadedModel> => {
     return new Promise((resolve, reject) => {
         const stream = cloudinary.uploader.upload_stream(
             {
-                folder: "mobile-store/models",
+                folder,
                 resource_type: "raw",
                 use_filename: true,
                 unique_filename: true,
@@ -128,9 +130,30 @@ const uploadToCloudinary = (
             },
             (error, result) => {
                 if (error || !result) {
+                    console.error("Cloudinary 3D model upload error:", error);
+
+                    const cloudinaryError = error as
+                        | { message?: string; http_code?: number }
+                        | undefined;
+                    const rawMessage = cloudinaryError?.message ?? "";
+
+                    if (
+                        rawMessage.toLowerCase().includes("file size too large") ||
+                        rawMessage.toLowerCase().includes("maximum is")
+                    ) {
+                        return reject(
+                            new AppError(
+                                `3D model exceeds Cloudinary's file size limit: ${rawMessage}`,
+                                413
+                            )
+                        );
+                    }
+
                     return reject(
                         new AppError(
-                            "3D model upload failed.",
+                            rawMessage
+                                ? `3D model upload failed: ${rawMessage}`
+                                : "3D model upload failed.",
                             502
                         )
                     );
@@ -156,11 +179,16 @@ export const uploadProductModelFile = async (
         input.originalname
     );
 
-    return uploadToCloudinary(input.buffer, format);
+    return uploadToCloudinary(
+        input.buffer,
+        format,
+        input.folder ?? "mobile-store/models"
+    );
 };
 
 export const getCloudinaryRawPublicIdFromUrl = (
-    modelUrl: string
+    modelUrl: string,
+    allowedPrefix: string = "mobile-store/models/"
 ): string => {
     try {
         const url = new URL(modelUrl);
@@ -190,7 +218,7 @@ export const getCloudinaryRawPublicIdFromUrl = (
         const publicId = segments.join("/");
 
         if (
-            !publicId.startsWith("mobile-store/models/") ||
+            !publicId.startsWith(allowedPrefix) ||
             segments.some(
                 (segment) =>
                     !segment ||

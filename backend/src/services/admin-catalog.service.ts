@@ -306,3 +306,85 @@ export const updateCategory = async (
         );
     }
 };
+
+// Admin: Delete a brand when no products depend on it.
+export const deleteBrand = async (brandId: bigint) => {
+    const brand = await prisma.brand.findUnique({
+        where: { brandId },
+        include: {
+            _count: {
+                select: {
+                    products: true,
+                },
+            },
+        },
+    });
+
+    if (!brand) {
+        throw new AppError("Brand not found.", 404);
+    }
+
+    if (brand._count.products > 0) {
+        throw new AppError(
+            "Cannot delete a brand that has products assigned. Deactivate it instead.",
+            409
+        );
+    }
+
+    await prisma.brand.delete({
+        where: { brandId },
+    });
+
+    return {
+        brandId: brand.brandId,
+        name: brand.name,
+    };
+};
+
+// Admin: Delete a category when no products or child categories depend on it.
+export const deleteCategory = async (categoryId: bigint) => {
+    return prisma.$transaction(async (tx) => {
+        const category = await tx.category.findUnique({
+            where: { categoryId },
+            include: {
+                _count: {
+                    select: {
+                        productCategories: true,
+                        children: true,
+                    },
+                },
+            },
+        });
+
+        if (!category) {
+            throw new AppError("Category not found.", 404);
+        }
+
+        if (category._count.productCategories > 0) {
+            throw new AppError(
+                "Cannot delete a category that has products assigned. Deactivate it instead.",
+                409
+            );
+        }
+
+        if (category._count.children > 0) {
+            throw new AppError(
+                "Cannot delete a category that has child categories.",
+                409
+            );
+        }
+
+        await tx.categoryAttribute.deleteMany({
+            where: { categoryId },
+        });
+
+        await tx.category.delete({
+            where: { categoryId },
+        });
+
+        return {
+            categoryId: category.categoryId,
+            name: category.name,
+        };
+    });
+};

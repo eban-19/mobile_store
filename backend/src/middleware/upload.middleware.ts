@@ -30,3 +30,4 @@ const upload = multer({
 });
 
 export const uploadProductImages = upload.array("images", 10);
+export const uploadSingleImage = upload.single("image");

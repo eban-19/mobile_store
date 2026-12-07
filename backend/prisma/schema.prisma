@@ -175,6 +175,24 @@ enum ReturnStatus {
   @@map("return_status")
 }
 
+enum HeroVisualMode {
+  PROCEDURAL_3D
+  CUSTOM_MODEL_3D
+  IMAGE
+  NONE
+
+  @@map("hero_visual_mode")
+}
+
+enum HeroBackgroundTheme {
+  AURORA_BLUE
+  EMERALD_TECH
+  SUNSET_GOLD
+  MIDNIGHT_PURPLE
+
+  @@map("hero_background_theme")
+}
+
 model Brand {
   brandId     BigInt   @id @default(autoincrement()) @map("brand_id") @db.BigInt
   name        String   @unique @db.VarChar(100)
@@ -409,6 +427,7 @@ model User {
   couponUsages                CouponUsage[]
   returnRequests              ReturnRequest[]        @relation("ReturnRequester")
   reviewedReturns             ReturnRequest[]        @relation("ReturnReviewer")
+  updatedStorefrontSettings   StorefrontSetting[]    @relation("StorefrontUpdatedBy")
 
   @@map("Users")
 }
@@ -979,4 +998,28 @@ model ReturnItem {
 
   @@unique([orderItemId, orderItemDeviceId])
   @@map("ReturnItems")
+}
+
+model StorefrontSetting {
+  settingId           BigInt              @id @default(autoincrement()) @map("setting_id") @db.BigInt
+  heroBadge           String              @map("hero_badge") @db.VarChar(120)
+  heroTitle           String              @map("hero_title") @db.VarChar(255)
+  heroSubtitle        String              @map("hero_subtitle") @db.Text
+  primaryCtaLabel     String              @map("primary_cta_label") @db.VarChar(60)
+  primaryCtaHref      String              @map("primary_cta_href") @db.VarChar(255)
+  secondaryCtaLabel   String?             @map("secondary_cta_label") @db.VarChar(60)
+  secondaryCtaHref    String?             @map("secondary_cta_href") @db.VarChar(255)
+  heroVisualMode      HeroVisualMode      @default(PROCEDURAL_3D) @map("hero_visual_mode")
+  heroModelUrl        String?             @map("hero_model_url") @db.VarChar(500)
+  heroImageUrl        String?             @map("hero_image_url") @db.VarChar(500)
+  backgroundTheme     HeroBackgroundTheme @default(AURORA_BLUE) @map("background_theme")
+  enableParticles     Boolean             @default(true) @map("enable_particles")
+  scrollRotationSpeed Decimal             @default(1.45) @map("scroll_rotation_speed") @db.Decimal(4, 2)
+  updatedBy           BigInt?             @map("updated_by") @db.BigInt
+  createdAt           DateTime            @map("created_at") @db.DateTime(0)
+  updatedAt           DateTime            @updatedAt @map("updated_at") @db.DateTime(0)
+
+  updatedByUser User? @relation("StorefrontUpdatedBy", fields: [updatedBy], references: [userId])
+
+  @@map("StorefrontSettings")
 }

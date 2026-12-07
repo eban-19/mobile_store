@@ -6,7 +6,8 @@ type RequestSource = "body" | "query" | "params";
 
 const validate = (schema: ZodType, source: RequestSource = "body") => {
     return (req: Request, res: Response, next: NextFunction): void => {
-        const result = schema.safeParse(req[source]);
+        const input = source === "body" ? (req.body ?? {}) : req[source];
+        const result = schema.safeParse(input);
 
         if (!result.success) {
             return next(
