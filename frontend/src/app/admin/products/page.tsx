@@ -430,25 +430,25 @@ export default function AdminProductsPage() {
         </div>
       )}
 
-      {/* Create Product Slide-over Drawer */}
+      {/* Create Product Centered Modal */}
       {showCreate && (
-        <div className="fixed inset-0 z-50 flex justify-end">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6">
           <div
-            className="fixed inset-0 bg-slate-950/45 backdrop-blur-[2px]"
+            className="fixed inset-0 bg-slate-950/50 backdrop-blur-xs"
             onClick={() => !isCreating && setShowCreate(false)}
             aria-hidden="true"
           />
 
           <form
             onSubmit={handleCreate}
-            className="relative z-10 flex h-full w-full max-w-2xl flex-col bg-white shadow-2xl"
+            className="relative z-10 flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
           >
-            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+            <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
               <div>
                 <h2 className="text-base font-bold text-slate-950">
                   Add New Product
                 </h2>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-slate-500 mt-0.5">
                   Starts as DRAFT until you publish it to the store
                 </p>
               </div>
@@ -457,19 +457,19 @@ export default function AdminProductsPage() {
                 disabled={isCreating}
                 onClick={() => setShowCreate(false)}
                 className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 cursor-pointer"
-                aria-label="Close drawer"
+                aria-label="Close modal"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
 
-            <div className="flex-1 overflow-y-auto p-5 space-y-6">
+            <div className="flex-1 overflow-y-auto p-6 space-y-5">
               {/* Basics */}
-              <div className="space-y-4">
-                <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+              <div className="rounded-xl border border-slate-200/80 bg-slate-50/60 p-4 space-y-4">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                   Basic Information
                 </p>
-                <div className="grid gap-4 sm:grid-cols-2">
+                <div className="grid gap-3.5 sm:grid-cols-2">
                   <div>
                     <label className="mb-1 block text-xs font-medium text-slate-600">
                       Product Name *
@@ -482,6 +482,7 @@ export default function AdminProductsPage() {
                         setSlug(slugify(e.target.value));
                       }}
                       placeholder="Samsung Galaxy S25 Ultra"
+                      className="bg-white"
                     />
                   </div>
 
@@ -494,6 +495,7 @@ export default function AdminProductsPage() {
                       value={slug}
                       onChange={(e) => setSlug(e.target.value)}
                       placeholder="samsung-galaxy-s25-ultra"
+                      className="bg-white font-mono text-xs"
                     />
                   </div>
 
@@ -566,6 +568,7 @@ export default function AdminProductsPage() {
                       value={shortDescription}
                       onChange={(e) => setShortDescription(e.target.value)}
                       placeholder="Brief highlight shown on product cards"
+                      className="bg-white"
                     />
                   </div>
 
@@ -585,11 +588,11 @@ export default function AdminProductsPage() {
               </div>
 
               {/* Initial Variant */}
-              <div className="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4 space-y-3">
-                <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+              <div className="rounded-xl border border-slate-200/80 bg-slate-50/60 p-4 space-y-3.5">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                   Initial Variant (Optional)
                 </p>
-                <div className="grid gap-3 sm:grid-cols-2">
+                <div className="grid gap-3.5 sm:grid-cols-2">
                   <div>
                     <label className="mb-1 block text-xs font-medium text-slate-600">
                       SKU
@@ -598,6 +601,7 @@ export default function AdminProductsPage() {
                       value={initialSku}
                       onChange={(e) => setInitialSku(e.target.value)}
                       placeholder="SAM-S25U-256"
+                      className="bg-white"
                     />
                   </div>
                   <div>
@@ -608,6 +612,7 @@ export default function AdminProductsPage() {
                       value={initialPrice}
                       onChange={(e) => setInitialPrice(e.target.value)}
                       placeholder="85000.00"
+                      className="bg-white"
                     />
                   </div>
                   <div>
@@ -618,6 +623,7 @@ export default function AdminProductsPage() {
                       value={initialCompareAtPrice}
                       onChange={(e) => setInitialCompareAtPrice(e.target.value)}
                       placeholder="Optional original price"
+                      className="bg-white"
                     />
                   </div>
                   <div>
@@ -628,18 +634,19 @@ export default function AdminProductsPage() {
                       value={initialBarcode}
                       onChange={(e) => setInitialBarcode(e.target.value)}
                       placeholder="Optional barcode"
+                      className="bg-white"
                     />
                   </div>
                 </div>
               </div>
 
               {/* Media Upload */}
-              <div className="space-y-3">
-                <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-                  Product Media
+              <div className="rounded-xl border border-slate-200/80 bg-slate-50/60 p-4 space-y-3.5">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                  Product Media (Optional)
                 </p>
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-4 space-y-2.5">
+                <div className="grid gap-3.5 sm:grid-cols-2">
+                  <div className="rounded-xl border border-dashed border-slate-300 bg-white p-4 space-y-2.5">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-xs font-semibold text-slate-800 flex items-center gap-1.5">
                         <Upload className="h-3.5 w-3.5 text-blue-600" />
@@ -671,7 +678,7 @@ export default function AdminProductsPage() {
                     </p>
                   </div>
 
-                  <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-4 space-y-2.5">
+                  <div className="rounded-xl border border-dashed border-slate-300 bg-white p-4 space-y-2.5">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-xs font-semibold text-slate-800 flex items-center gap-1.5">
                         <Box className="h-3.5 w-3.5 text-blue-600" />
@@ -708,25 +715,27 @@ export default function AdminProductsPage() {
               </div>
 
               {/* SEO */}
-              <div className="space-y-3">
-                <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-                  SEO (Optional)
+              <div className="rounded-xl border border-slate-200/80 bg-slate-50/60 p-4 space-y-3.5">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                  SEO Metadata (Optional)
                 </p>
-                <div className="grid gap-3 sm:grid-cols-2">
+                <div className="grid gap-3.5 sm:grid-cols-2">
                   <Input
                     value={metaTitle}
                     onChange={(e) => setMetaTitle(e.target.value)}
                     placeholder="Meta Title"
+                    className="bg-white"
                   />
                   <Input
                     value={metaDescription}
                     onChange={(e) => setMetaDescription(e.target.value)}
                     placeholder="Meta Description"
+                    className="bg-white"
                   />
                 </div>
               </div>
 
-              <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+              <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer px-1">
                 <input
                   type="checkbox"
                   checked={openEditorAfterCreate}
@@ -736,7 +745,7 @@ export default function AdminProductsPage() {
               </label>
             </div>
 
-            <div className="flex items-center justify-end gap-2 border-t border-slate-200 bg-slate-50 px-5 py-3.5">
+            <div className="flex items-center justify-end gap-2.5 border-t border-slate-200 bg-slate-50 px-6 py-4">
               <Button
                 type="button"
                 variant="outline"
